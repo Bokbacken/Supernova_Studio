@@ -17,7 +17,7 @@
 
         <WrapPanel Grid.Row="0" Margin="0,0,0,6">
             <Button Content="Öppna .txt…" Click="OpenTxt"/>
-            <Button Content="Original-mp3…" Click="OpenOriginal" ToolTip="Originalet med sång. Används för differensen mot karaokeversionen."/>
+            <Button Content="Original (mp3/video)…" Click="OpenOriginal" ToolTip="Originalet med sång, ljudfil eller video (.mp4/.avi). Används för differensen mot karaokeversionen."/>
             <TextBlock Text="Filter:"/>
             <ComboBox x:Name="FilterBox" SelectedIndex="0" MinWidth="200" Margin="0,0,12,0" SelectionChanged="FilterChanged">
                 <ComboBoxItem Content="Mitten (L+R)"/>

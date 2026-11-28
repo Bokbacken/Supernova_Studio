@@ -67,8 +67,14 @@ public partial class EditorView : UserControl
         _doc = res.Document!;
         _ledger.Clear(); _newFirst = _newLast = null; RefreshLedger();
         string dir = Path.GetDirectoryName(_txtPath)!;
-        string audio = Path.Combine(dir, _doc.Audio);
-        if (string.IsNullOrEmpty(_doc.Audio) || !File.Exists(audio)) { MessageBox.Show("Ljudfilen (#MP3/#AUDIO) hittas inte."); return; }
+        string audio = string.IsNullOrEmpty(_doc.Audio) ? "" : Path.Combine(dir, _doc.Audio);
+        if (!File.Exists(audio))
+        {
+            // Många låtar har ljudet bara i videofilen.
+            audio = Directory.EnumerateFiles(dir).FirstOrDefault(f =>
+                new[] { ".mp4", ".avi", ".mkv", ".webm", ".mpg", ".mpeg" }.Contains(Path.GetExtension(f), StringComparer.OrdinalIgnoreCase)) ?? "";
+        }
+        if (!File.Exists(audio)) { MessageBox.Show("Varken ljudfil (#MP3/#AUDIO) eller videofil hittas."); return; }
         InfoText.Text = "Läser ljud…";
         try
         {
@@ -87,7 +93,7 @@ public partial class EditorView : UserControl
     {
         if (_karaoke is null) { MessageBox.Show("Öppna en .txt först."); return; }
         string? ff = Ffmpeg(); if (ff is null) return;
-        var dlg = new OpenFileDialog { Filter = "Ljud|*.mp3;*.m4a;*.wav;*.flac;*.ogg|Alla filer|*.*" };
+        var dlg = new OpenFileDialog { Filter = "Ljud och video|*.mp3;*.m4a;*.wav;*.flac;*.ogg;*.mp4;*.avi;*.mkv;*.webm;*.mpg;*.mpeg|Alla filer|*.*" };
         if (dlg.ShowDialog() != true) return;
         InfoText.Text = "Läser original och synkar…";
         try
