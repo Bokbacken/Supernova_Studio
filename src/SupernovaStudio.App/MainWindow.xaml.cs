@@ -28,10 +28,26 @@ public partial class MainWindow : Window
         Closing += (_, _) => SaveSettings();
     }
 
-    private static void Browse(System.Windows.Controls.ComboBox box)
+    private static async Task<bool> DirExistsAsync(string path, int ms = 1500)
     {
-        var dlg = new OpenFolderDialog { InitialDirectory = Directory.Exists(box.Text) ? box.Text : null };
-        if (dlg.ShowDialog() == true) box.Text = dlg.FolderName;
+        if (string.IsNullOrWhiteSpace(path)) return false;
+        try
+        {
+            var t = Task.Run(() => Directory.Exists(path));
+            return await Task.WhenAny(t, Task.Delay(ms)) == t && await t;
+        }
+        catch { return false; }
+    }
+
+    private static async void Browse(System.Windows.Controls.ComboBox box)
+    {
+        try
+        {
+            bool ok = await DirExistsAsync(box.Text);
+            var dlg = new OpenFolderDialog { InitialDirectory = ok ? box.Text : null };
+            if (dlg.ShowDialog() == true) box.Text = dlg.FolderName;
+        }
+        catch (Exception ex) { MessageBox.Show("Kunde inte öppna mappvalet: " + ex.Message); }
     }
 
     private (string Key, System.Windows.Controls.ComboBox Box)[] FolderBoxes => new[]
@@ -91,6 +107,9 @@ public partial class MainWindow : Window
     {
         string src = SourceBox.Text.Trim(), dest = DestBox.Text.Trim();
         if (src.Length == 0 || dest.Length == 0) { MessageBox.Show("Välj källa och mål först."); return; }
+        StatusText.Text = "Kontrollerar mappar…";
+        if (!await DirExistsAsync(src, 5000)) { StatusText.Text = "Källmappen finns inte eller svarar inte (saknas enheten/SD-kortet?)"; return; }
+        if (!await DirExistsAsync(dest, 5000)) { StatusText.Text = "Målmappen finns inte eller svarar inte (saknas enheten/SD-kortet?)"; return; }
         var ff = FfmpegLocator.Find(FfmpegBox.Text.Trim());
         if (ff is null) { MessageBox.Show("Hittar inte ffmpeg/ffprobe. Ange mapp eller lägg dem i PATH."); return; }
 
@@ -133,7 +152,7 @@ public partial class MainWindow : Window
             StatusText.Text = $"{_items.Count} mappar, {jobs} konverteringar planerade";
         }
         catch (OperationCanceledException) { StatusText.Text = "Avbruten"; }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex)
         { Log(ex.Message, true); StatusText.Text = "Fel"; }
         finally { SetBusy(false); }
     }
@@ -164,7 +183,7 @@ public partial class MainWindow : Window
             StatusText.Text = failures.Count == 0 ? "Klart" : $"Klart med {failures.Count} fel (se loggen)";
         }
         catch (OperationCanceledException) { StatusText.Text = "Avbruten"; }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex)
         { Log(ex.Message, true); StatusText.Text = "Fel"; }
         finally { SetBusy(false); }
     }

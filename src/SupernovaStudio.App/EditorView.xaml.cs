@@ -223,7 +223,7 @@ public partial class EditorView : UserControl
             SyncScroll();
             InfoText.Text = $"{_doc.Title} – {_doc.Artist}   GAP {_doc.GapMs} ms, längd {Fmt(_karaoke.DurationSeconds)}";
         }
-        catch (Exception ex) when (ex is IOException or InvalidOperationException or UnauthorizedAccessException) { InfoText.Text = ex.Message; }
+        catch (Exception ex) { InfoText.Text = "Fel: " + ex.Message; }
     }
 
     private async void OpenOriginal(object s, RoutedEventArgs e)
@@ -334,14 +334,18 @@ public partial class EditorView : UserControl
     {
         if (_doc is null || _txtPath is null) return;
         var enc = new System.Text.UTF8Encoding(false);
-        string orig = File.ReadAllText(_txtPath, enc);
-        var r = UsdxWriter.Apply(orig, _doc);
-        if (r.Error is not null) { InfoText.Text = "Kunde inte spara: " + r.Error; return; }
-        string origCopy = _txtPath + ".orig";
-        if (!File.Exists(origCopy)) File.Copy(_txtPath, origCopy);
-        File.WriteAllText(_txtPath, r.Text!, enc);
-        InfoText.Text = $"Sparat. GAP {r.NewGapMs} ms, {r.ChangedNotes} rader ändrade (max avrundning {r.MaxErrorMs:0} ms, 1 beat-upplösning). Originalet ligger kvar som .txt.orig";
-        await LoadAsync();
+        try
+        {
+            string orig = File.ReadAllText(_txtPath, enc);
+            var r = UsdxWriter.Apply(orig, _doc);
+            if (r.Error is not null) { InfoText.Text = "Kunde inte spara: " + r.Error; return; }
+            string origCopy = _txtPath + ".orig";
+            if (!File.Exists(origCopy)) File.Copy(_txtPath, origCopy);
+            File.WriteAllText(_txtPath, r.Text!, enc);
+            InfoText.Text = $"Sparat. GAP {r.NewGapMs} ms, {r.ChangedNotes} rader ändrade (max avrundning {r.MaxErrorMs:0} ms, 1 beat-upplösning). Originalet ligger kvar som .txt.orig";
+            await LoadAsync();
+        }
+        catch (Exception ex) { InfoText.Text = "Kunde inte spara (är SD-kortet kvar?): " + ex.Message; }
     }
 
     private void AfterEdit() { UpdateVideoText(); Wave.Doc = _doc; Wave.InvalidateVisual(); RefreshLedger(); }
