@@ -307,9 +307,10 @@ public partial class EditorView : UserControl
         string orig = File.ReadAllText(_txtPath, enc);
         var r = UsdxWriter.Apply(orig, _doc);
         if (r.Error is not null) { InfoText.Text = "Kunde inte spara: " + r.Error; return; }
-        File.Copy(_txtPath, _txtPath + ".bak", true);
+        string origCopy = _txtPath + ".orig";
+        if (!File.Exists(origCopy)) File.Copy(_txtPath, origCopy);
         File.WriteAllText(_txtPath, r.Text!, enc);
-        InfoText.Text = $"Sparat. GAP {r.NewGapMs} ms, {r.ChangedNotes} rader ändrade (max avrundning {r.MaxErrorMs:0} ms, 1 beat-upplösning). Backup: .bak";
+        InfoText.Text = $"Sparat. GAP {r.NewGapMs} ms, {r.ChangedNotes} rader ändrade (max avrundning {r.MaxErrorMs:0} ms, 1 beat-upplösning). Originalet ligger kvar som .txt.orig";
         await LoadAsync();
     }
 
