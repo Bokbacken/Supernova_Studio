@@ -67,7 +67,7 @@
             <TextBlock x:Name="LedgerText" FontWeight="SemiBold"/>
         </WrapPanel>
 
-        <WrapPanel Grid.Row="5" Margin="0,6,0,0">
+        <StackPanel Grid.Row="5"><WrapPanel Margin="0,6,0,0">
             <TextBlock Text="Video:" FontWeight="SemiBold"/>
             <Button Content="◀◀ 1 s" Click="VStep" Tag="-1000"/>
             <Button Content="◀ bild" Click="VStep" Tag="-40" ToolTip="En bildruta bakåt (antar 25 bilder/s)"/>
@@ -76,6 +76,17 @@
             <Button Content="Videons bild = markörens ljud (sätt VIDEOGAP)" Click="SetVideoGap" ToolTip="Ställ in videon på den bild som hör ihop med ljudet vid markören och tryck här. VIDEOGAP räknas ut."/>
             <TextBlock x:Name="VideoText" FontFamily="Consolas"/>
         </WrapPanel>
+        <WrapPanel Margin="0,6,0,0">
+            <TextBlock Text="Taggar:" FontWeight="SemiBold"/>
+            <Button Content="GAP = markör" Click="MoveToCursor" ToolTip="#GAP: var i ljudfilen första ordet sjungs (ms). Flyttar hela texten så första ordet hamnar vid markören."/>
+            <Button Content="START = markör" Click="SetStart" ToolTip="#START: spelaren hoppar över allt före markören i ljudfilen och börjar spela där. Texten flyttas inte."/>
+            <Button Content="STOP = markör" Click="SetEnd" ToolTip="#END: låten avslutas vid markören även om filen fortsätter."/>
+            <Button Content="VIDEOGAP (se Video ovan)" Click="SetVideoGap" ToolTip="#VIDEOGAP: hur långt före ljudet videon ligger (s). Ställ in videobilden som hör till ljudet vid markören först."/>
+            <Button Content="Rensa START/STOP" Click="ClearStartEnd" ToolTip="Tar bort #START och #END."/>
+            <TextBlock x:Name="TagsText" FontFamily="Consolas"/>
+        </WrapPanel>
+        <TextBlock Foreground="Gray" TextWrapping="Wrap" Margin="0,4,0,0" Text="GAP = när första ordet sjungs. START = där uppspelningen börjar (hoppa över intro). STOP = där låten slutar. VIDEOGAP = videons förskjutning mot ljudet. Alla sparas med Spara till .txt."/>
+        </StackPanel>
         <ListBox Grid.Row="6" x:Name="LedgerList" Margin="0,6,0,0" FontFamily="Consolas"/>
     </Grid>
 </UserControl>

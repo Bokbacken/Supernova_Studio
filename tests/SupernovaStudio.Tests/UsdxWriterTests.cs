@@ -34,6 +34,23 @@ public class UsdxWriterTests
     }
 
     [Fact]
+    public void StartEnd_WrittenAndRemoved()
+    {
+        var d = UsdxParser.Parse(Song).Document!;
+        d.StartMs = 73440; d.EndMs = 200000;
+        var r = UsdxWriter.Apply(Song, d);
+        Assert.Null(r.Error);
+        Assert.Contains("#START:73.44\r\n", r.Text);
+        Assert.Contains("#END:200000\r\n", r.Text);
+        var d2 = UsdxParser.Parse(r.Text!).Document!;
+        Assert.Equal(73440u, d2.StartMs);
+        d2.StartMs = 0;
+        var r2 = UsdxWriter.Apply(r.Text!, d2);
+        Assert.DoesNotContain("#START", r2.Text);
+        Assert.Contains("#END:200000", r2.Text);
+    }
+
+    [Fact]
     public void TempoChanges_Refused()
     {
         string s = Song.Replace("E\r\n", "B 8 130\r\nE\r\n");

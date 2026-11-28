@@ -91,6 +91,10 @@ public static class UsdxWriter
         lines = SetHeader(lines, "GAP", newGap != orig.GapMs, newGap.ToString(CultureInfo.InvariantCulture));
         lines = SetHeader(lines, "VIDEOGAP", videoChanged,
             (edited.VideoGapMs / 1000.0).ToString("0.###", CultureInfo.InvariantCulture));
+        lines = SetHeader(lines, "START", edited.StartMs != orig.StartMs,
+            edited.StartMs == 0 ? null : (edited.StartMs / 1000.0).ToString("0.###", CultureInfo.InvariantCulture));
+        lines = SetHeader(lines, "END", edited.EndMs != orig.EndMs,
+            edited.EndMs == 0 ? null : edited.EndMs.ToString(CultureInfo.InvariantCulture));
 
         string text = string.Concat(lines.Select(l => l.Content + l.Eol));
 
@@ -132,7 +136,7 @@ public static class UsdxWriter
         return false;
     }
 
-    private static List<Line> SetHeader(List<Line> lines, string tag, bool needed, string value)
+    private static List<Line> SetHeader(List<Line> lines, string tag, bool needed, string? value)
     {
         if (!needed) return lines;
         int firstBody = lines.Count;
@@ -144,10 +148,12 @@ public static class UsdxWriter
             if (m.Success && m.Groups["tag"].Value.Equals(tag, StringComparison.OrdinalIgnoreCase))
             {
                 int bom = lines[i].Content.Length - lines[i].Content.TrimStart('\uFEFF').Length;
+                if (value is null) { lines.RemoveAt(i); return lines; }
                 lines[i] = lines[i] with { Content = lines[i].Content[..bom] + m.Groups["pre"].Value + value };
                 return lines;
             }
         }
+        if (value is null) return lines;
         string eol = lines.Select(l => l.Eol).FirstOrDefault(e => e.Length > 0) ?? "\n";
         lines.Insert(firstBody, new Line($"#{tag}:{value}", eol));
         return lines;

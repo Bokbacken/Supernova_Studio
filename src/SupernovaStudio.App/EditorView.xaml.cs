@@ -116,6 +116,32 @@ public partial class EditorView : UserControl
         VideoText.Text = $"Videons tid {Fmt(Video.Position.TotalSeconds)}   VIDEOGAP {_doc!.VideoGapMs / 1000.0:0.###} s";
     }
 
+    private void UpdateTagsText() =>
+        TagsText.Text = _doc is null ? "" : $"GAP {_doc.GapMs} ms   START {(_doc.StartMs > 0 ? Fmt(_doc.StartMs / 1000.0) : "–")}   STOP {(_doc.EndMs > 0 ? Fmt(_doc.EndMs / 1000.0) : "–")}";
+
+    private void SetStart(object s, RoutedEventArgs e)
+    {
+        if (_doc is null) return;
+        _doc.StartMs = (uint)Math.Max(0, Math.Round((Wave.CursorSec + _audioSkip) * 1000));
+        UpdateTagsText();
+        InfoText.Text = $"START = {_doc.StartMs / 1000.0:0.###} s i filen (sparas med Spara till .txt).";
+    }
+
+    private void SetEnd(object s, RoutedEventArgs e)
+    {
+        if (_doc is null) return;
+        _doc.EndMs = (uint)Math.Max(0, Math.Round((Wave.CursorSec + _audioSkip) * 1000));
+        UpdateTagsText();
+        InfoText.Text = $"STOP (#END) = {_doc.EndMs} ms i filen (sparas med Spara till .txt).";
+    }
+
+    private void ClearStartEnd(object s, RoutedEventArgs e)
+    {
+        if (_doc is null) return;
+        _doc.StartMs = 0; _doc.EndMs = 0; UpdateTagsText();
+        InfoText.Text = "START och STOP borttagna (sparas med Spara till .txt).";
+    }
+
     private void SetVideoGap(object s, RoutedEventArgs e)
     {
         if (!_videoReady || _doc is null) return;
@@ -230,6 +256,7 @@ public partial class EditorView : UserControl
             Wave.Doc = _doc;
             ApplyFilter();
             Wave.FitAll();
+            UpdateTagsText();
             SyncScroll();
             InfoText.Text = $"{_doc.Title} – {_doc.Artist}   GAP {_doc.GapMs} ms, längd {Fmt(_karaoke.DurationSeconds)}" +
                 (_audioSkip > 0 ? $"   Hoppar över första {_audioSkip:0.##} s av filen (VIDEOGAP, ljudet är videofilen)" : "");
@@ -359,7 +386,7 @@ public partial class EditorView : UserControl
         catch (Exception ex) { InfoText.Text = "Kunde inte spara (är SD-kortet kvar?): " + ex.Message; }
     }
 
-    private void AfterEdit() { UpdateVideoText(); Wave.Doc = _doc; Wave.InvalidateVisual(); RefreshLedger(); }
+    private void AfterEdit() { UpdateTagsText(); UpdateVideoText(); Wave.Doc = _doc; Wave.InvalidateVisual(); RefreshLedger(); }
 
     private void RefreshLedger()
     {
