@@ -25,10 +25,21 @@ public class TimingEditTests
         TimingEdit.ShiftFrom(d, 5500, -100, led);
         Assert.Equal(1000u, d.Phrases[0].Notes[0].StartMs);
         Assert.Equal(5250u, d.Phrases[1].Notes[0].StartMs);
-        Assert.Equal(6150u, d.Phrases[1].Notes[0].EndMs);
+        Assert.Equal(6250u, d.Phrases[1].Notes[0].EndMs);
         Assert.Equal(150, led.NetMs);
         Assert.Equal(250, led.AddedMs);
         Assert.Equal(100, led.RemovedMs);
+    }
+
+    [Fact]
+    public void ShiftFromLeavesNoteStraddlingTheMarkerUntouched()
+    {
+        var d = Doc();
+        var n = d.Phrases[0].Notes[0];
+        uint s = n.StartMs, e = n.EndMs;
+        TimingEdit.ShiftFrom(d, s + 10, 310);
+        Assert.Equal(s, n.StartMs);
+        Assert.Equal(e, n.EndMs);
     }
 
     [Fact]

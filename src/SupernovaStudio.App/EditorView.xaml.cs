@@ -277,7 +277,8 @@ public partial class EditorView : UserControl
     private void ShiftFromCursor(object s, RoutedEventArgs e)
     {
         if (_doc is null || !TryDelta(out double d)) return;
-        TimingEdit.ShiftFrom(_doc, Wave.CursorSec * 1000, d, _ledger); AfterEdit();
+        int ov = TimingEdit.ShiftFrom(_doc, Wave.CursorSec * 1000, d, _ledger); AfterEdit();
+        if (ov > 0) InfoText.Text = $"Varning: {ov} flyttade noter överlappar noter före markören.";
     }
 
     private void ShiftAllClick(object s, RoutedEventArgs e)
