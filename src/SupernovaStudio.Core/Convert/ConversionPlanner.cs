@@ -89,7 +89,7 @@ public static class ConversionPlanner
     /// Decides which outputs to produce for one folder. <paramref name="fileExists"/> is injected so this is
     /// testable; existing outputs are skipped unless Force. An output equal to the source video is skipped too.
     /// </summary>
-    public static FolderJobs BuildJobs(FolderPlan plan, VideoSize size, ConvertOptions o, Func<string, bool> fileExists)
+    public static FolderJobs BuildJobs(FolderPlan plan, VideoSize size, ConvertOptions o, Func<string, bool> fileExists, VideoSize? existingMp4 = null)
     {
         var jobs = new List<ConvertJob>();
         var skipped = new List<SkippedOutput>();
@@ -110,7 +110,7 @@ public static class ConversionPlanner
         }
         if (o.WebMp4 || o.Mp4Only)
         {
-            if (fileExists(mp4) && !o.Force) skipped.Add(new(JobKind.Mp4, mp4, "exists"));
+            if (fileExists(mp4) && !o.Force && !NeedsRepair(size, o, existingMp4)) skipped.Add(new(JobKind.Mp4, mp4, "exists"));
             else if (!SamePath(plan.Video, mp4))
             {
                 string desc = $"{name}: web MP4 ({(o.WebAspect == WebAspectMode.Keep ? "" : o.WebAspect + ", ")}H.264, max {o.WebHeight}p, {o.WebKbps} kbit/s)";
@@ -118,6 +118,17 @@ public static class ConversionPlanner
             }
         }
         return new FolderJobs(jobs, skipped);
+    }
+
+    public static string Mp4Path(FolderPlan plan) =>
+        Path.Combine(plan.OutDir, (plan.OutStem ?? Path.GetFileNameWithoutExtension(plan.Video)) + ".mp4");
+
+    /// <summary>True when an earlier run made the MP4 larger than the current NoUpscale rules allow (2 px tolerance).</summary>
+    public static bool NeedsRepair(VideoSize source, ConvertOptions o, VideoSize? existing)
+    {
+        if (!o.RepairUpscaled || !o.NoUpscale || existing is not { } e) return false;
+        var x = VideoLayoutCalculator.ExpectedMp4(source, o);
+        return e.Width > x.Width + 2 || e.Height > x.Height + 2;
     }
 
     private static bool SamePath(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);

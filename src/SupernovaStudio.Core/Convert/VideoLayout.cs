@@ -29,6 +29,8 @@ public sealed record ConvertOptions
     public bool HwDecode { get; init; }
     /// <summary>Encode the web MP4 with Intel Quick Sync (h264_qsv); the runner retries with libx264 on failure.</summary>
     public bool Mp4Qsv { get; init; }
+    /// <summary>Redo existing web MP4s that are larger than the current NoUpscale rules would produce (needs NoUpscale).</summary>
+    public bool RepairUpscaled { get; init; }
     public bool WebMp4 { get; init; }
     public bool Mp4Only { get; init; }
     public int WebHeight { get; init; } = 720;
@@ -82,6 +84,22 @@ public static partial class VideoLayoutCalculator
     /// Parses ffprobe -of json output. Returns null when there is no video stream. SAR is applied to the
     /// width, rotation of +-90 degrees swaps width and height, and the result is rounded (as the script).
     /// </summary>
+    /// <summary>Web MP4 size the current options produce for a source (display size, SAR applied). Mirrors Mp4Filter.</summary>
+    public static VideoSize ExpectedMp4(VideoSize s, ConvertOptions o)
+    {
+        int w0 = s.Width / 2 * 2, h0 = s.Height;
+        int maxH = o.WebHeight / 2 * 2, maxW = (int)((long)maxH * 16 / 9 / 2) * 2;
+        if (o.WebAspect == WebAspectMode.Keep)
+        {
+            int h = Math.Min(h0, o.WebHeight) / 2 * 2;
+            return new VideoSize((int)((long)Math.Min(h0, o.WebHeight) * w0 / h0 / 2) * 2, h);
+        }
+        int fw, fh;
+        if (o.WebAspect == WebAspectMode.Pad16x9) { fw = (int)(Math.Max(w0, h0 * 16.0 / 9) / 2) * 2; fh = (int)(Math.Max(h0, w0 * 9.0 / 16) / 2) * 2; }
+        else { fw = (int)(Math.Min(w0, h0 * 16.0 / 9) / 2) * 2; fh = (int)(Math.Min(h0, w0 * 9.0 / 16) / 2) * 2; }
+        return new VideoSize(Math.Min(fw, maxW), Math.Min(fh, maxH));
+    }
+
     public static VideoSize? ParseProbe(string json)
     {
         using var doc = JsonDocument.Parse(json);

@@ -58,8 +58,15 @@ public sealed class ConversionRunner
                 catch (Exception e) when (e is System.Text.Json.JsonException or KeyNotFoundException) { error = "unreadable ffprobe output"; }
                 if (size is null && error is null) error = "no video stream";
             }
+            VideoSize? existing = null;
+            string mp4 = ConversionPlanner.Mp4Path(plan);
+            if (size is not null && o.RepairUpscaled && !o.Force && File.Exists(mp4))
+            {
+                var (c2, out2, _) = await RunProcessAsync(_ffprobe, FfmpegArgs.Probe(mp4), ct);
+                if (c2 == 0) { try { existing = VideoLayoutCalculator.ParseProbe(out2); } catch (Exception e) when (e is System.Text.Json.JsonException or KeyNotFoundException) { } }
+            }
             var jobs = size is { } s
-                ? ConversionPlanner.BuildJobs(plan, s, o, File.Exists)
+                ? ConversionPlanner.BuildJobs(plan, s, o, File.Exists, existing)
                 : new FolderJobs(Array.Empty<ConvertJob>(), Array.Empty<SkippedOutput>());
             items.Add(new PlanItem(plan, size, jobs, error));
         }

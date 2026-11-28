@@ -152,3 +152,27 @@ public class QsvTests
         Assert.DoesNotContain("-look_ahead", s);
     }
 }
+
+public class RepairTests
+{
+    private static readonly SupernovaStudio.Core.Convert.ConvertOptions Pad = new() { NoUpscale = true, RepairUpscaled = true, WebAspect = SupernovaStudio.Core.Convert.WebAspectMode.Pad16x9 };
+
+    [Fact]
+    public void ExpectedSizesMatchNoUpscaleRules()
+    {
+        var E = (int w, int h) => SupernovaStudio.Core.Convert.VideoLayoutCalculator.ExpectedMp4(new(w, h), Pad);
+        Assert.Equal(new(426, 240), E(320, 240));
+        Assert.Equal(new(1280, 720), E(1080, 1080));
+        Assert.Equal(new(1280, 720), E(3840, 2160));
+    }
+
+    [Fact]
+    public void OnlyTooLargeExistingFilesNeedRepair()
+    {
+        var src = new SupernovaStudio.Core.Convert.VideoSize(320, 240);
+        Assert.True(SupernovaStudio.Core.Convert.ConversionPlanner.NeedsRepair(src, Pad, new(1280, 720)));
+        Assert.False(SupernovaStudio.Core.Convert.ConversionPlanner.NeedsRepair(src, Pad, new(426, 240)));
+        Assert.False(SupernovaStudio.Core.Convert.ConversionPlanner.NeedsRepair(src, Pad, null));
+        Assert.False(SupernovaStudio.Core.Convert.ConversionPlanner.NeedsRepair(src, Pad with { RepairUpscaled = false }, new(1280, 720)));
+    }
+}
