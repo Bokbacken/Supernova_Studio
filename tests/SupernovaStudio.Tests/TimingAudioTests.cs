@@ -97,6 +97,23 @@ public class AudioAnalysisTests
     }
 
     [Fact]
+    public async Task DecodesRealMp3WithFfmpegWhenAvailable()
+    {
+        var ff = SupernovaStudio.Core.Convert.FfmpegLocator.Find();
+        if (ff is null) return;
+        string mp3 = Path.Combine(Path.GetTempPath(), "snova_dec_" + Guid.NewGuid().ToString("N") + ".mp3");
+        try
+        {
+            var psi = new System.Diagnostics.ProcessStartInfo(ff.Value.Ffmpeg, $"-v error -f lavfi -i sine=frequency=440:duration=2 -ac 2 \"{mp3}\"") { UseShellExecute = false, CreateNoWindow = true };
+            using (var p = System.Diagnostics.Process.Start(psi)!) await p.WaitForExitAsync();
+            var pcm = await StereoPcm.DecodeAsync(ff.Value.Ffmpeg, mp3);
+            Assert.InRange(pcm.DurationSeconds, 1.9, 2.2);
+            Assert.True(pcm.Left.Max() > 0.05f);
+        }
+        finally { File.Delete(mp3); }
+    }
+
+    [Fact]
     public void InterleavedBytesDecode()
     {
         var bytes = new byte[16];

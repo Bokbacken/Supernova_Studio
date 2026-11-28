@@ -23,6 +23,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        Editor.FfmpegDirProvider = () => FfmpegBox.Text.Trim();
     }
 
     private static void Browse(System.Windows.Controls.TextBox box)

@@ -1,0 +1,59 @@
+<UserControl x:Class="SupernovaStudio.App.EditorView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:SupernovaStudio.App">
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*" MinHeight="180"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="120"/>
+        </Grid.RowDefinitions>
+        <Grid.Resources>
+            <Style TargetType="Button"><Setter Property="Margin" Value="0,0,8,0"/><Setter Property="Padding" Value="10,3"/></Style>
+            <Style TargetType="TextBlock"><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="Margin" Value="0,0,6,0"/></Style>
+        </Grid.Resources>
+
+        <WrapPanel Grid.Row="0" Margin="0,0,0,6">
+            <Button Content="Öppna .txt…" Click="OpenTxt"/>
+            <Button Content="Original-mp3…" Click="OpenOriginal" ToolTip="Originalet med sång. Används för differensen mot karaokeversionen."/>
+            <TextBlock Text="Filter:"/>
+            <ComboBox x:Name="FilterBox" SelectedIndex="0" MinWidth="200" Margin="0,0,12,0" SelectionChanged="FilterChanged">
+                <ComboBoxItem Content="Mitten (L+R)"/>
+                <ComboBoxItem Content="Sida (L-R)"/>
+                <ComboBoxItem Content="Vänster"/>
+                <ComboBoxItem Content="Höger"/>
+                <ComboBoxItem Content="Differens (original - karaoke)"/>
+            </ComboBox>
+            <Button Content="Föreslå sångstart" Click="SuggestOnset"/>
+            <TextBlock x:Name="InfoText"/>
+        </WrapPanel>
+
+        <Border Grid.Row="1" BorderBrush="Gray" BorderThickness="1">
+            <local:WaveformControl x:Name="Wave" ClipToBounds="True"/>
+        </Border>
+
+        <WrapPanel Grid.Row="2" Margin="0,6,0,0">
+            <Button x:Name="PlayBtn" Content="▶ Spela från markör" Click="PlayPause"/>
+            <Button Content="Zooma ut" Click="ZoomOut"/>
+            <Button Content="Visa allt" Click="FitAll"/>
+            <Button Content="Zooma till markör" Click="ZoomCursor"/>
+            <TextBlock x:Name="CursorText" Text="Markör: 0:00.000" FontFamily="Consolas"/>
+            <TextBlock Text="  Hjul = zoom, högerdrag = panorera, klick = markör" Foreground="Gray"/>
+        </WrapPanel>
+
+        <WrapPanel Grid.Row="3" Margin="0,6,0,0">
+            <TextBlock Text="Ändring (ms):"/>
+            <TextBox x:Name="DeltaBox" Text="250" Width="70" Margin="0,0,8,0" VerticalContentAlignment="Center"/>
+            <Button Content="Fördröj från markör" Click="ShiftFromCursor" ToolTip="Allt som börjar vid eller efter markören flyttas lika mycket (minus = tidigare)."/>
+            <Button Content="Flytta hela låten" Click="ShiftAllClick"/>
+            <Button Content="Sätt första ordet = markör" Click="SetFirst"/>
+            <Button Content="Sätt sista ordet = markör" Click="SetLast"/>
+            <Button Content="Ångra allt" Click="Reload" ToolTip="Läser om filen och nollställer räknaren."/>
+            <TextBlock x:Name="LedgerText" FontWeight="SemiBold"/>
+        </WrapPanel>
+
+        <ListBox Grid.Row="4" x:Name="LedgerList" Margin="0,6,0,0" FontFamily="Consolas"/>
+    </Grid>
+</UserControl>
