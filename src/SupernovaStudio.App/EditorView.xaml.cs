@@ -153,21 +153,51 @@ public partial class EditorView : UserControl
 
     private async void OpenTxt(object s, RoutedEventArgs e)
     {
-        var dlg = new OpenFileDialog { Filter = "UltraStar (*.txt)|*.txt", InitialDirectory = AppSettings.Current.Get("EditorDir") };
-        if (dlg.ShowDialog() != true) return;
-        _txtPath = dlg.FileName;
-        AppSettings.Current.Set("EditorDir", Path.GetDirectoryName(_txtPath) ?? "");
-        AppSettings.Current.Save();
-        await LoadAsync();
+        try
+        {
+            // En saknad enhet (SD-läsare/nätverk) kan göra Directory.Exists segt; ge upp efter 1,5 s.
+            string? start = AppSettings.Current.Get("EditorDir");
+            if (!string.IsNullOrEmpty(start))
+            {
+                var check = Task.Run(() => Directory.Exists(start));
+                if (await Task.WhenAny(check, Task.Delay(1500)) != check || !await check) start = null;
+            }
+            var dlg = new OpenFileDialog { Filter = "UltraStar (*.txt)|*.txt" };
+            if (start is not null) dlg.InitialDirectory = start;
+            if (dlg.ShowDialog() != true) return;
+            _txtPath = dlg.FileName;
+            AppSettings.Current.Set("EditorDir", Path.GetDirectoryName(_txtPath) ?? "");
+            AppSettings.Current.Save();
+            await LoadAsync();
+        }
+        catch (Exception ex) { InfoText.Text = "Kunde inte öppna: " + ex.Message; }
     }
 
-    private async void Reload(object s, RoutedEventArgs e) { if (_txtPath is not null) await LoadAsync(); }
+    private async void Reload(object s, RoutedEventArgs e)
+    {
+        if (_txtPath is null) return;
+        try { await LoadAsync(); }
+        catch (Exception ex) { InfoText.Text = "Kunde inte läsa: " + ex.Message; }
+    }
 
     private async Task LoadAsync()
     {
         string? ff = Ffmpeg();
         if (ff is null || _txtPath is null) return;
-        var res = UsdxParser.Parse(File.ReadAllBytes(_txtPath));
+        InfoText.Text = "Läser fil…";
+        byte[] bytes;
+        string[] siblings;
+        try
+        {
+            string d0 = Path.GetDirectoryName(_txtPath)!;
+            (bytes, siblings) = await Task.Run(() => (File.ReadAllBytes(_txtPath), Directory.GetFiles(d0)));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            InfoText.Text = "Filen går inte att läsa (är SD-kortet isatt?): " + ex.Message;
+            return;
+        }
+        var res = UsdxParser.Parse(bytes);
         if (!res.Success) { MessageBox.Show($"Kunde inte tolka filen: {res.Error}"); return; }
         _doc = res.Document!;
         _ledger.Clear(); _newFirst = _newLast = null; RefreshLedger();
@@ -176,7 +206,7 @@ public partial class EditorView : UserControl
         if (!File.Exists(audio))
         {
             // Många låtar har ljudet bara i videofilen.
-            audio = Directory.EnumerateFiles(dir).FirstOrDefault(f =>
+            audio = siblings.FirstOrDefault(f =>
                 new[] { ".mp4", ".avi", ".mkv", ".webm", ".mpg", ".mpeg" }.Contains(Path.GetExtension(f), StringComparer.OrdinalIgnoreCase)) ?? "";
         }
         if (!File.Exists(audio)) { MessageBox.Show("Varken ljudfil (#MP3/#AUDIO) eller videofil hittas."); return; }
@@ -193,7 +223,7 @@ public partial class EditorView : UserControl
             SyncScroll();
             InfoText.Text = $"{_doc.Title} – {_doc.Artist}   GAP {_doc.GapMs} ms, längd {Fmt(_karaoke.DurationSeconds)}";
         }
-        catch (Exception ex) when (ex is IOException or InvalidOperationException) { InfoText.Text = ex.Message; }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException or UnauthorizedAccessException) { InfoText.Text = ex.Message; }
     }
 
     private async void OpenOriginal(object s, RoutedEventArgs e)
