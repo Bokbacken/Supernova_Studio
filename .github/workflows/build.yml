@@ -1,0 +1,56 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Version
+        id: ver
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF -like 'refs/tags/v*') { $v = $env:GITHUB_REF_NAME.TrimStart('v') }
+          else { $v = "0.1.$env:GITHUB_RUN_NUMBER" }
+          "version=$v" >> $env:GITHUB_OUTPUT
+
+      - name: Test
+        run: dotnet test --configuration Release
+
+      - name: Publish app
+        run: >
+          dotnet publish src/SupernovaStudio.App -c Release -r win-x64 --self-contained
+          -p:Version=${{ steps.ver.outputs.version }} -o publish
+
+      - name: Package installer (Velopack)
+        shell: pwsh
+        run: |
+          dotnet tool install -g vpk --version 1.2.161
+          vpk pack --packId SupernovaStudio --packTitle "Supernova Studio" --packVersion ${{ steps.ver.outputs.version }} `
+            --packDir publish --mainExe SupernovaStudio.exe --outputDir releases
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer-${{ steps.ver.outputs.version }}
+          path: releases/*
+
+      - name: Publish GitHub release (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create $env:GITHUB_REF_NAME (Get-ChildItem releases -File).FullName --title $env:GITHUB_REF_NAME --generate-notes

@@ -1,0 +1,109 @@
+using SupernovaStudio.Core.Fat;
+
+namespace SupernovaStudio.Core.Convert;
+
+/// <summary>TagRenames is set for .txt files whose #MP3/#AUDIO/... tags must follow renamed side files.</summary>
+public sealed record CopyAction(string Source, string Destination, IReadOnlyDictionary<string, string>? TagRenames = null);
+
+/// <summary>One song folder that has a video: where it goes and which side files to copy.</summary>
+/// <param name="OutStem">Sanitised output file name without extension; null = derived from the video name.</param>
+public sealed record FolderPlan(string SourceFolder, string Video, string OutDir, IReadOnlyList<CopyAction> Copies, string? OutStem = null);
+
+public enum JobKind { Avi, Mp4 }
+
+public sealed record ConvertJob(JobKind Kind, string Destination, IReadOnlyList<string> FfmpegArgs, string Description);
+
+public sealed record SkippedOutput(JobKind Kind, string Destination, string Reason);
+
+public sealed record FolderJobs(IReadOnlyList<ConvertJob> Jobs, IReadOnlyList<SkippedOutput> Skipped);
+
+/// <summary>Folder discovery and output layout, same rules as tools/supernova_convert.ps1.</summary>
+public static class ConversionPlanner
+{
+    public static readonly string[] VideoExtensions = { ".mp4", ".m4v", ".mkv", ".avi", ".mov", ".webm", ".mpg", ".mpeg", ".wmv", ".flv" };
+    public static readonly string[] CopyExtensions = { ".txt", ".mp3", ".jpg", ".jpeg", ".png", ".lrc" };
+
+    private static bool Has(string[] list, string path) =>
+        list.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// <paramref name="source"/> is a song folder, a folder of song folders, or one video file. The first video
+    /// by name in a folder wins. The root folder is written to Dest\&lt;root name&gt;, sub folders to
+    /// Dest\&lt;path relative to the root&gt; (script behaviour); for a single file, relative to the file's grandparent.
+    /// </summary>
+    public static IReadOnlyList<FolderPlan> PlanFolders(string source, string dest)
+    {
+        string root = Path.GetFullPath(source).TrimEnd('\\', '/');
+        bool isFile = File.Exists(root);
+        if (!isFile && !Directory.Exists(root)) throw new DirectoryNotFoundException(root);
+
+        List<string> folders;
+        string basePath;
+        if (isFile)
+        {
+            folders = new List<string> { Path.GetDirectoryName(root)! };
+            basePath = Path.GetDirectoryName(Path.GetDirectoryName(root)) ?? "";
+        }
+        else
+        {
+            folders = new List<string> { root };
+            folders.AddRange(Directory.EnumerateDirectories(root, "*", SearchOption.AllDirectories));
+            basePath = root;
+        }
+
+        var plans = new List<FolderPlan>();
+        foreach (string folder in folders)
+        {
+            string? video = isFile
+                ? root
+                : Directory.EnumerateFiles(folder).Where(f => Has(VideoExtensions, f))
+                    .OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase).FirstOrDefault();
+            if (video is null) continue;
+
+            string outDir = string.Equals(folder, root, StringComparison.OrdinalIgnoreCase)
+                ? Path.Combine(dest, Path.GetFileName(folder))
+                : Path.Combine(dest, folder.Substring(basePath.Length).TrimStart('\\', '/'));
+            var copies = Directory.EnumerateFiles(folder).Where(f => Has(CopyExtensions, f))
+                .Select(f => new CopyAction(f, Path.Combine(outDir, Path.GetFileName(f)))).ToList();
+            plans.Add(new FolderPlan(folder, video, outDir, copies));
+        }
+        return plans;
+    }
+
+    /// <summary>
+    /// Decides which outputs to produce for one folder. <paramref name="fileExists"/> is injected so this is
+    /// testable; existing outputs are skipped unless Force. An output equal to the source video is skipped too.
+    /// </summary>
+    public static FolderJobs BuildJobs(FolderPlan plan, VideoSize size, ConvertOptions o, Func<string, bool> fileExists)
+    {
+        var jobs = new List<ConvertJob>();
+        var skipped = new List<SkippedOutput>();
+        string name = Path.GetFileName(plan.Video);
+        string stem = plan.OutStem ?? Path.GetFileNameWithoutExtension(plan.Video);
+        string avi = Path.Combine(plan.OutDir, stem + ".avi");
+        string mp4 = Path.Combine(plan.OutDir, stem + ".mp4");
+
+        if (!o.Mp4Only)
+        {
+            if (fileExists(avi) && !o.Force) skipped.Add(new(JobKind.Avi, avi, "exists"));
+            else if (!SamePath(plan.Video, avi))
+            {
+                var l = VideoLayoutCalculator.Calculate(size, o.AreaWidth, o.AreaHeight, o.AviAspect);
+                string desc = $"{name}: {size.Width}x{size.Height} -> {l.ContentWidth}x{l.ContentHeight} in {l.CanvasWidth}x{l.CanvasHeight}";
+                jobs.Add(new ConvertJob(JobKind.Avi, avi, FfmpegArgs.Avi(plan.Video, avi, l, o), desc));
+            }
+        }
+        if (o.WebMp4 || o.Mp4Only)
+        {
+            if (fileExists(mp4) && !o.Force) skipped.Add(new(JobKind.Mp4, mp4, "exists"));
+            else if (!SamePath(plan.Video, mp4))
+            {
+                string desc = $"{name}: web MP4 ({(o.WebAspect == WebAspectMode.Keep ? "" : o.WebAspect + ", ")}H.264, max {o.WebHeight}p, {o.WebKbps} kbit/s)";
+                jobs.Add(new ConvertJob(JobKind.Mp4, mp4, FfmpegArgs.Mp4(plan.Video, mp4, o), desc));
+            }
+        }
+        return new FolderJobs(jobs, skipped);
+    }
+
+    private static bool SamePath(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+}

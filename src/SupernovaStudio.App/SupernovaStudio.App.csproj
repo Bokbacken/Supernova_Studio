@@ -1,0 +1,22 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\SupernovaStudio.Core\SupernovaStudio.Core.csproj" />
+    <ProjectReference Include="..\SupernovaStudio.Audio\SupernovaStudio.Audio.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Velopack" Version="1.2.161" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <StartupObject>SupernovaStudio.App.Program</StartupObject>
+    <AssemblyName>SupernovaStudio</AssemblyName>
+  </PropertyGroup>
+
+</Project>
