@@ -28,11 +28,12 @@ public partial class EditorView : UserControl
     public EditorView()
     {
         InitializeComponent();
-        Wave.CursorChanged += s => CursorText.Text = $"Markör: {Fmt(s)}";
+        Wave.CursorChanged += s => { CursorText.Text = $"Markör: {Fmt(s)}"; if (!_playing) UpdateLyrics(s * 1000); };
         _timer.Tick += (_, _) =>
         {
             if (!_playing) return;
             Wave.PlaySec = _player.Position.TotalSeconds;
+            UpdateLyrics(Wave.PlaySec * 1000);
             if (Wave.PlaySec > Wave.ViewEnd) Wave.SetView(Wave.PlaySec - 1, Wave.PlaySec - 1 + (Wave.ViewEnd - Wave.ViewStart));
             Wave.InvalidateVisual();
         };
@@ -40,6 +41,19 @@ public partial class EditorView : UserControl
     }
 
     private static string Fmt(double s) => TimeSpan.FromSeconds(s).ToString(@"m\:ss\.fff");
+
+    private void UpdateLyrics(double ms)
+    {
+        if (_doc is null) return;
+        var f = LyricsDisplay.At(_doc, ms);
+        LyDots.Inlines.Clear();
+        for (int k = 0; k < f.Dots; k++)
+            LyDots.Inlines.Add(new System.Windows.Documents.Run("● ") { Foreground = k < f.LitDots ? System.Windows.Media.Brushes.Gold : System.Windows.Media.Brushes.Gray });
+        LyCur.Inlines.Clear();
+        LyCur.Inlines.Add(new System.Windows.Documents.Run(f.Sung) { Foreground = System.Windows.Media.Brushes.Gold });
+        LyCur.Inlines.Add(new System.Windows.Documents.Run(f.Rest));
+        LyNext.Text = f.Next;
+    }
 
     private string? Ffmpeg()
     {

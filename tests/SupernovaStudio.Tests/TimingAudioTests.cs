@@ -124,3 +124,47 @@ public class AudioAnalysisTests
         Assert.Equal(new float[] { -0.5f, 0f }, p.Right);
     }
 }
+
+public class LyricsDisplayTests
+{
+    private static UsdxDocument Doc()
+    {
+        var d = new UsdxDocument();
+        var a = new Phrase { StartMs = 10000, EndMs = 12000 };
+        a.Notes.Add(new Note { StartMs = 10000, EndMs = 11000, Text = "Hel" });
+        a.Notes.Add(new Note { StartMs = 11000, EndMs = 12000, Text = "lo " });
+        var b = new Phrase { StartMs = 20000, EndMs = 22000 };
+        b.Notes.Add(new Note { StartMs = 20000, EndMs = 22000, Text = "World" });
+        d.Phrases.Add(a); d.Phrases.Add(b);
+        return d;
+    }
+
+    [Fact]
+    public void HighlightsSungNotesAndShowsNextLine()
+    {
+        var f = LyricsDisplay.At(Doc(), 11500);
+        Assert.Equal("Hello ", f.Sung + f.Rest);
+        Assert.Equal("Hel" + "lo ", f.Sung);
+        Assert.Equal("World", f.Next);
+    }
+
+    [Fact]
+    public void LongGapHidesThenCountsDownOverLastFiveSeconds()
+    {
+        var d = Doc();
+        var early = LyricsDisplay.At(d, 14000);
+        Assert.Equal("", early.Sung + early.Rest + early.Next);
+        var late = LyricsDisplay.At(d, 17500);
+        Assert.Equal(5, late.Dots);
+        Assert.Equal(2, late.LitDots);
+        Assert.Equal("World", late.Next);
+    }
+
+    [Fact]
+    public void CountsDownBeforeFirstLine()
+    {
+        var f = LyricsDisplay.At(Doc(), 6000);
+        Assert.Equal(5, f.Dots);
+        Assert.Equal("Hello ", f.Next);
+    }
+}
