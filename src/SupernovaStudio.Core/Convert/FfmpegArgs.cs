@@ -29,11 +29,11 @@ public static class FfmpegArgs
         $"pad={I(l.CanvasWidth)}:{I(l.CanvasHeight)}:({I(l.CanvasWidth)}-iw)/2:({I(l.CanvasHeight)}-ih)/2:black,setsar=1";
 
     /// <summary>MJPEG + MP3 AVI for local playback on the device.</summary>
-    public static IReadOnlyList<string> Avi(string input, string output, VideoLayout layout, ConvertOptions o, AviAspectMode? mode = null) => new[]
+    public static IReadOnlyList<string> Avi(string input, string output, VideoLayout layout, ConvertOptions o, AviAspectMode? mode = null) => WithHw(o, new[]
     {
         "-y", "-v", "error", "-i", input, "-vf", AviFilter(layout, mode ?? o.AviAspect), "-r", I(o.Fps), "-c:v", "mjpeg", "-pix_fmt", "yuvj420p",
         "-q:v", I(o.Quality), "-c:a", "libmp3lame", "-b:a", $"{I(o.AudioKbps)}k", "-ar", "44100", "-ac", "2", output,
-    };
+    });
 
     /// <summary>Height capped without upscaling, width from the display aspect ratio, both even (the backslash is ffmpeg filter escaping).</summary>
     public static string Mp4Filter(ConvertOptions o)
@@ -56,14 +56,22 @@ public static class FfmpegArgs
             : $"{square},scale={I(w)}:{I(h)}:force_original_aspect_ratio=increase:flags=lanczos,crop={I(w)}:{I(h)},setsar=1";
     }
 
+    private static IReadOnlyList<string> WithHw(ConvertOptions o, string[] a)
+    {
+        if (!o.HwDecode) return a;
+        var l = a.ToList();
+        l.InsertRange(l.IndexOf("-i"), new[] { "-hwaccel", "auto" });
+        return l;
+    }
+
     private static string KeepFilter(ConvertOptions o) =>
         $"scale=w=trunc(min(ih\\,{I(o.WebHeight)})*dar/2)*2:h=trunc(min(ih\\,{I(o.WebHeight)})/2)*2:flags=lanczos,setsar=1";
 
     /// <summary>H.264 High + AAC web MP4, faststart.</summary>
-    public static IReadOnlyList<string> Mp4(string input, string output, ConvertOptions o) => new[]
+    public static IReadOnlyList<string> Mp4(string input, string output, ConvertOptions o) => WithHw(o, new[]
     {
         "-y", "-v", "error", "-i", input, "-vf", Mp4Filter(o), "-c:v", "libx264", "-preset", "medium",
         "-profile:v", "high", "-pix_fmt", "yuv420p", "-crf", "23", "-maxrate", $"{I(o.WebKbps)}k", "-bufsize", $"{I(o.WebKbps * 2)}k",
         "-c:a", "aac", "-b:a", $"{I(o.AudioKbps)}k", "-ar", "44100", "-ac", "2", "-movflags", "+faststart", output,
-    };
+    });
 }

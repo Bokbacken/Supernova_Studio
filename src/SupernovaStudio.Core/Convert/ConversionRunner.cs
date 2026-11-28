@@ -95,6 +95,12 @@ public sealed class ConversionRunner
                 try
                 {
                     var (code, _, err) = await RunProcessAsync(_ffmpeg, args, ct);
+                    if (code != 0 && args.IndexOf("-hwaccel") is var h and >= 0)
+                    {
+                        args.RemoveRange(h, 2);
+                        TryDelete(part);
+                        (code, _, err) = await RunProcessAsync(_ffmpeg, args, ct);
+                    }
                     if (code == 0) { File.Move(part, job.Destination, true); progress.Report(new(Interlocked.Increment(ref done), total, $"OK {job.Description}  [{job.SourceVideo}]")); }
                     else progress.Report(new(Interlocked.Increment(ref done), total, $"FAILED {job.Description}\n   källa: {job.SourceVideo}\n   mål:   {job.Destination}\n   {err.Trim()}", true));
                 }

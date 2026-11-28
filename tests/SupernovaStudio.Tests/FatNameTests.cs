@@ -124,3 +124,14 @@ public class NoUpscaleTests
         Assert.DoesNotContain("force_original_aspect_ratio", SupernovaStudio.Core.Convert.FfmpegArgs.Mp4Filter(pad));
     }
 }
+public class HwDecodeTests
+{
+    [Fact]
+    public void HwaccelIsInsertedBeforeInput()
+    {
+        var o = new SupernovaStudio.Core.Convert.ConvertOptions { HwDecode = true };
+        var a = SupernovaStudio.Core.Convert.FfmpegArgs.Mp4("in.mp4", "out.mp4", o).ToList();
+        Assert.Equal(a.IndexOf("-i") - 2, a.IndexOf("-hwaccel"));
+        Assert.DoesNotContain("-hwaccel", SupernovaStudio.Core.Convert.FfmpegArgs.Mp4("in.mp4", "out.mp4", new SupernovaStudio.Core.Convert.ConvertOptions()));
+    }
+}

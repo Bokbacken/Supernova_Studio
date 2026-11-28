@@ -53,6 +53,7 @@
                 <ComboBoxItem Content="Pad 16:9 – svarta kanter"/>
                 <ComboBoxItem Content="Crop 16:9 – beskuren"/>
             </ComboBox>
+            <CheckBox x:Name="HwBox" Content="Hårdvaruavkodning" IsChecked="True" ToolTip="Låter grafikkretsen avkoda källvideon (ffmpeg -hwaccel auto). Faller tillbaka på processorn om det misslyckas." Margin="0,0,12,0"/>
             <CheckBox x:Name="NoUpscaleBox" Content="Skala inte upp" IsChecked="True" ToolTip="Små videor förstoras inte (AVI behåller källans storlek, MP4 får bara kanter/beskärning)."/>
             <CheckBox x:Name="Mp4OnlyBox" Content="Bara MP4"/>
             <CheckBox x:Name="KeepRootBox" Content="Behåll källmappens namn som toppmapp"
