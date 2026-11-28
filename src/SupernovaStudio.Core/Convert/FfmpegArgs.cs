@@ -29,9 +29,9 @@ public static class FfmpegArgs
         $"pad={I(l.CanvasWidth)}:{I(l.CanvasHeight)}:({I(l.CanvasWidth)}-iw)/2:({I(l.CanvasHeight)}-ih)/2:black,setsar=1";
 
     /// <summary>MJPEG + MP3 AVI for local playback on the device.</summary>
-    public static IReadOnlyList<string> Avi(string input, string output, VideoLayout layout, ConvertOptions o) => new[]
+    public static IReadOnlyList<string> Avi(string input, string output, VideoLayout layout, ConvertOptions o, AviAspectMode? mode = null) => new[]
     {
-        "-y", "-v", "error", "-i", input, "-vf", AviFilter(layout, o.AviAspect), "-r", I(o.Fps), "-c:v", "mjpeg", "-pix_fmt", "yuvj420p",
+        "-y", "-v", "error", "-i", input, "-vf", AviFilter(layout, mode ?? o.AviAspect), "-r", I(o.Fps), "-c:v", "mjpeg", "-pix_fmt", "yuvj420p",
         "-q:v", I(o.Quality), "-c:a", "libmp3lame", "-b:a", $"{I(o.AudioKbps)}k", "-ar", "44100", "-ac", "2", output,
     };
 
@@ -43,6 +43,14 @@ public static class FfmpegArgs
         int w = (int)((long)h * 16 / 9 / 2) * 2;
         // Square the pixels first (apply SAR), then fit (Pad16x9) or cover (Crop16x9) the 16:9 frame.
         string square = "scale=trunc(iw*sar/2)*2:ih";
+        if (o.NoUpscale)
+        {
+            // Frame = smallest 16:9 around the source (pad) or largest 16:9 inside it (crop), then only ever scaled down.
+            string frame = o.WebAspect == WebAspectMode.Pad16x9
+                ? "pad=w=trunc(max(iw\\,ih*16/9)/2)*2:h=trunc(max(ih\\,iw*9/16)/2)*2:x=(ow-iw)/2:y=(oh-ih)/2:color=black"
+                : "crop=w=trunc(min(iw\\,ih*16/9)/2)*2:h=trunc(min(ih\\,iw*9/16)/2)*2";
+            return $"{square},{frame},scale=w=min(iw\\,{I(w)}):h=min(ih\\,{I(h)}):flags=lanczos,setsar=1";
+        }
         return o.WebAspect == WebAspectMode.Pad16x9
             ? $"{square},scale={I(w)}:{I(h)}:force_original_aspect_ratio=decrease:flags=lanczos,pad={I(w)}:{I(h)}:(ow-iw)/2:(oh-ih)/2:black,setsar=1"
             : $"{square},scale={I(w)}:{I(h)}:force_original_aspect_ratio=increase:flags=lanczos,crop={I(w)}:{I(h)},setsar=1";

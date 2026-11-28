@@ -23,6 +23,8 @@ public sealed record ConvertOptions
     /// <summary>Fit keeps the whole picture with black bars, Fill crops to cover the area, Stretch ignores aspect.</summary>
     public AviAspectMode AviAspect { get; init; } = AviAspectMode.Fit;
     public WebAspectMode WebAspect { get; init; } = WebAspectMode.Keep;
+    /// <summary>Never enlarge small videos (AVI keeps the source size, web MP4 only pads or crops). Off = script behaviour.</summary>
+    public bool NoUpscale { get; init; }
     public bool WebMp4 { get; init; }
     public bool Mp4Only { get; init; }
     public int WebHeight { get; init; } = 720;
@@ -43,13 +45,28 @@ public static partial class VideoLayoutCalculator
     /// Content keeps the aspect ratio (even size); the canvas is the 16-aligned frame, padded with black
     /// (the hardware JPEG decoder needs 16-pixel multiples).
     /// </summary>
-    public static VideoLayout Calculate(VideoSize source, int areaW, int areaH, AviAspectMode mode = AviAspectMode.Fit)
+    /// <summary>The AVI mode actually used: with NoUpscale, Fill/Stretch fall back to Fit when they would enlarge the source.</summary>
+    public static AviAspectMode EffectiveMode(VideoSize source, ConvertOptions o)
+    {
+        if (!o.NoUpscale || o.AviAspect == AviAspectMode.Fit) return o.AviAspect;
+        int boxW = o.AreaWidth / 16 * 16, boxH = o.AreaHeight / 16 * 16;
+        bool enlarges = o.AviAspect == AviAspectMode.Stretch
+            ? source.Width < boxW || source.Height < boxH
+            : Math.Max((double)boxW / source.Width, (double)boxH / source.Height) > 1;
+        return enlarges ? AviAspectMode.Fit : o.AviAspect;
+    }
+
+    public static VideoLayout Calculate(VideoSize source, ConvertOptions o) =>
+        Calculate(source, o.AreaWidth, o.AreaHeight, EffectiveMode(source, o), o.NoUpscale);
+
+    public static VideoLayout Calculate(VideoSize source, int areaW, int areaH, AviAspectMode mode = AviAspectMode.Fit, bool noUpscale = false)
     {
         if (source.Width <= 0 || source.Height <= 0) throw new ArgumentOutOfRangeException(nameof(source));
         int boxW = areaW / 16 * 16;
         int boxH = areaH / 16 * 16;
         if (mode != AviAspectMode.Fit) return new VideoLayout(boxW, boxH, boxW, boxH);
         double scale = Math.Min((double)boxW / source.Width, (double)boxH / source.Height);
+        if (noUpscale) scale = Math.Min(scale, 1.0);
         int cw = Math.Max(2, (int)Math.Floor(source.Width * scale / 2) * 2);
         int ch = Math.Max(2, (int)Math.Floor(source.Height * scale / 2) * 2);
         int vw = Math.Min(boxW, (int)Math.Ceiling(cw / 16.0) * 16);

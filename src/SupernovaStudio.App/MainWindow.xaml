@@ -53,6 +53,7 @@
                 <ComboBoxItem Content="Pad 16:9 – svarta kanter"/>
                 <ComboBoxItem Content="Crop 16:9 – beskuren"/>
             </ComboBox>
+            <CheckBox x:Name="NoUpscaleBox" Content="Skala inte upp" IsChecked="True" ToolTip="Små videor förstoras inte (AVI behåller källans storlek, MP4 får bara kanter/beskärning)."/>
             <CheckBox x:Name="Mp4OnlyBox" Content="Bara MP4"/>
             <CheckBox x:Name="KeepRootBox" Content="Behåll källmappens namn som toppmapp"
                       ToolTip="Av: undermappar hamnar direkt på målet. På: Mål\Källmapp\Undermapp."/>

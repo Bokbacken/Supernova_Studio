@@ -103,9 +103,9 @@ public static class ConversionPlanner
             if (fileExists(avi) && !o.Force) skipped.Add(new(JobKind.Avi, avi, "exists"));
             else if (!SamePath(plan.Video, avi))
             {
-                var l = VideoLayoutCalculator.Calculate(size, o.AreaWidth, o.AreaHeight, o.AviAspect);
+                var l = VideoLayoutCalculator.Calculate(size, o);
                 string desc = $"{name}: {size.Width}x{size.Height} -> {l.ContentWidth}x{l.ContentHeight} in {l.CanvasWidth}x{l.CanvasHeight}";
-                jobs.Add(new ConvertJob(JobKind.Avi, avi, FfmpegArgs.Avi(plan.Video, avi, l, o), desc, plan.Video));
+                jobs.Add(new ConvertJob(JobKind.Avi, avi, FfmpegArgs.Avi(plan.Video, avi, l, o, VideoLayoutCalculator.EffectiveMode(size, o)), desc, plan.Video));
             }
         }
         if (o.WebMp4 || o.Mp4Only)

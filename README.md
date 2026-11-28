@@ -63,3 +63,6 @@ AVI (enhet): Fit (default, som skriptet: hela bilden med svarta kanter), Fill (b
 
 ## Undermappar och urval
 Som skriptet: rotmappen hamnar i Mål\<rotnamn>, undermappar direkt i Mål\<relativ sökväg> (alltså utan rotnamnet). Alternativet 'Behåll källmappens namn som toppmapp' ger Mål\<rot>\<undermapp>. Efter Analysera kan enskilda mappar bockas ur innan Starta.
+
+## Skala inte upp
+Valet NoUpscale (avstängt i Core som standard = skriptets beteende, förkryssat i appen) förstorar aldrig små videor: AVI behåller källans storlek (16-justerad canvas), Fill/Stretch faller tillbaka på Fit om de skulle förstora, och Pad/Crop 16:9 för MP4 lägger bara på kanter eller beskär och skalar bara ner. Avviker från skriptet; föreslås som tillägg i firmware-repots plan.

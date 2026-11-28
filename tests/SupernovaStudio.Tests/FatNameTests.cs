@@ -89,3 +89,38 @@ public class AspectModeTests
         Assert.Contains("crop=1280:720", SupernovaStudio.Core.Convert.FfmpegArgs.Mp4Filter(crop));
     }
 }
+
+public class NoUpscaleTests
+{
+    private static readonly SupernovaStudio.Core.Convert.ConvertOptions O = new() { NoUpscale = true };
+
+    [Fact]
+    public void SmallSourceKeepsSize()
+    {
+        var l = SupernovaStudio.Core.Convert.VideoLayoutCalculator.Calculate(new(320, 240), O);
+        Assert.Equal(new SupernovaStudio.Core.Convert.VideoLayout(320, 240, 320, 240), l);
+    }
+
+    [Fact]
+    public void LargeSourceStillScalesDown()
+    {
+        var l = SupernovaStudio.Core.Convert.VideoLayoutCalculator.Calculate(new(1920, 1080), O);
+        Assert.Equal(new SupernovaStudio.Core.Convert.VideoLayout(738, 416, 752, 416), l);
+    }
+
+    [Fact]
+    public void FillFallsBackToFitWhenItWouldEnlarge()
+    {
+        var o = O with { AviAspect = SupernovaStudio.Core.Convert.AviAspectMode.Fill };
+        Assert.Equal(SupernovaStudio.Core.Convert.AviAspectMode.Fit, SupernovaStudio.Core.Convert.VideoLayoutCalculator.EffectiveMode(new(320, 240), o));
+        Assert.Equal(SupernovaStudio.Core.Convert.AviAspectMode.Fill, SupernovaStudio.Core.Convert.VideoLayoutCalculator.EffectiveMode(new(1920, 1080), o));
+    }
+
+    [Fact]
+    public void WebFiltersNeverUpscale()
+    {
+        var pad = O with { WebAspect = SupernovaStudio.Core.Convert.WebAspectMode.Pad16x9 };
+        Assert.Contains("min(iw\\,1280)", SupernovaStudio.Core.Convert.FfmpegArgs.Mp4Filter(pad));
+        Assert.DoesNotContain("force_original_aspect_ratio", SupernovaStudio.Core.Convert.FfmpegArgs.Mp4Filter(pad));
+    }
+}
