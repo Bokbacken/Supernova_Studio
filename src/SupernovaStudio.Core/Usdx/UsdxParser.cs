@@ -55,8 +55,10 @@ public static class UsdxParser
             return UsdxError.Ok;
         }
 
+        int lineNo = -1;
         while (pos < len)
         {
+            lineNo++;
             int lineEnd = pos;
             while (lineEnd < len && data[lineEnd] != (byte)'\n') lineEnd++;
             int trimmedEnd = lineEnd;
@@ -142,6 +144,7 @@ public static class UsdxParser
             if (c == (byte)'P' || c == (byte)'V') continue;
             if (c == (byte)'B')
             {
+                doc.HasTempoChanges = true;
                 int q = p + 1;
                 if (!ReadDouble(line, ref q, end, out double beat) || !ReadDouble(line, ref q, end, out double bpm) ||
                     bpm <= 0 || bpm > 10000 || beat < 0)
@@ -194,7 +197,7 @@ public static class UsdxParser
             if (!TimeFromTicks(tempo, relativeBase[singer] + startTick, doc.GapMs, out uint sMs) ||
                 !TimeFromTicks(tempo, relativeBase[singer] + endTick, doc.GapMs, out uint eMs))
                 return UsdxError.BadNote;
-            var note = new Note { StartMs = sMs, EndMs = eMs, Pitch = pitch, Kind = kind, Text = noteText };
+            var note = new Note { StartMs = sMs, EndMs = eMs, Pitch = pitch, Kind = kind, Text = noteText, SourceLine = lineNo };
             if (!phraseHasNotes)
             {
                 phrase.StartMs = note.StartMs;

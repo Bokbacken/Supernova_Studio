@@ -9,6 +9,8 @@ public sealed class Note
     public sbyte Pitch { get; set; }
     public NoteKind Kind { get; set; }
     public string Text { get; set; } = "";
+    /// <summary>0-based line in the source file (for writing edits back); -1 if unknown.</summary>
+    public int SourceLine { get; set; } = -1;
 }
 
 public sealed class Phrase
@@ -38,6 +40,8 @@ public sealed class UsdxDocument
     /// <summary>#PREVIEWSTART (file unit: seconds).</summary>
     public uint PreviewMs { get; set; }
     public bool Duet { get; set; }
+    /// <summary>True if the body has BPM changes (B lines); Studio does not write those back.</summary>
+    public bool HasTempoChanges { get; set; }
     public string Audio { get; set; } = "";
     public string Instrumental { get; set; } = "";
     public string Vocals { get; set; } = "";

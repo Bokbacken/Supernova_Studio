@@ -63,6 +63,7 @@
             <Button Content="Sätt första ordet = markör" Click="SetFirst" ToolTip="Första av två punkter: kombinera med sista ordet för att sträcka texten."/>
             <Button Content="Sätt sista ordet = markör" Click="SetLast"/>
             <Button Content="Ångra allt" Click="Reload" ToolTip="Läser om filen och nollställer räknaren."/>
+            <Button Content="Spara till .txt" Click="SaveTxt" ToolTip="Skriver ändringarna till låtens .txt (GAP/VIDEOGAP + rader). Skapar .bak först."/>
             <TextBlock x:Name="LedgerText" FontWeight="SemiBold"/>
         </WrapPanel>
 

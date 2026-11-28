@@ -300,6 +300,19 @@ public partial class EditorView : UserControl
         _newFirst = _newLast = null; AfterEdit();
     }
 
+    private async void SaveTxt(object s, RoutedEventArgs e)
+    {
+        if (_doc is null || _txtPath is null) return;
+        var enc = new System.Text.UTF8Encoding(false);
+        string orig = File.ReadAllText(_txtPath, enc);
+        var r = UsdxWriter.Apply(orig, _doc);
+        if (r.Error is not null) { InfoText.Text = "Kunde inte spara: " + r.Error; return; }
+        File.Copy(_txtPath, _txtPath + ".bak", true);
+        File.WriteAllText(_txtPath, r.Text!, enc);
+        InfoText.Text = $"Sparat. GAP {r.NewGapMs} ms, {r.ChangedNotes} rader ändrade (max avrundning {r.MaxErrorMs:0} ms, 1 beat-upplösning). Backup: .bak";
+        await LoadAsync();
+    }
+
     private void AfterEdit() { UpdateVideoText(); Wave.Doc = _doc; Wave.InvalidateVisual(); RefreshLedger(); }
 
     private void RefreshLedger()
