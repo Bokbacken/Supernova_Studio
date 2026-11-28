@@ -84,7 +84,7 @@
                 <Button Content="Markera alla" Click="SelectAll" Padding="10,2" Margin="0,0,6,0"/>
                 <Button Content="Avmarkera alla" Click="SelectNone" Padding="10,2"/>
             </StackPanel>
-            <ListBox Grid.Row="2" x:Name="LogList" FontFamily="Consolas"/>
+            <TextBox Grid.Row="2" x:Name="LogBox" FontFamily="Consolas" IsReadOnly="True" IsReadOnlyCaretVisible="True" TextWrapping="NoWrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
         </Grid>
 
         <Grid Grid.Row="3" Margin="0,8,0,0">

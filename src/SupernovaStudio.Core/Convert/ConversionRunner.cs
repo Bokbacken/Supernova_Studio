@@ -77,7 +77,7 @@ public sealed class ConversionRunner
             ct.ThrowIfCancellationRequested();
             try { CopyOne(c, o.Force); progress.Report(new(++done, total, $"Copied {Path.GetFileName(c.Destination)}")); }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-            { progress.Report(new(++done, total, $"Copy failed {c.Destination}: {e.Message}", true)); }
+            { progress.Report(new(++done, total, $"Kopiering misslyckades\n   källa: {c.Source}\n   mål:   {c.Destination}\n   {e.Message}", true)); }
         }
 
         using var gate = new SemaphoreSlim(Math.Max(1, o.Jobs));
@@ -95,8 +95,8 @@ public sealed class ConversionRunner
                 try
                 {
                     var (code, _, err) = await RunProcessAsync(_ffmpeg, args, ct);
-                    if (code == 0) { File.Move(part, job.Destination, true); progress.Report(new(Interlocked.Increment(ref done), total, $"OK {job.Description}")); }
-                    else progress.Report(new(Interlocked.Increment(ref done), total, $"FAILED {job.Description}: {err.Trim()}", true));
+                    if (code == 0) { File.Move(part, job.Destination, true); progress.Report(new(Interlocked.Increment(ref done), total, $"OK {job.Description}  [{job.SourceVideo}]")); }
+                    else progress.Report(new(Interlocked.Increment(ref done), total, $"FAILED {job.Description}\n   källa: {job.SourceVideo}\n   mål:   {job.Destination}\n   {err.Trim()}", true));
                 }
                 finally { TryDelete(part); }
             }

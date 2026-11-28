@@ -36,7 +36,12 @@ public partial class MainWindow : Window
     private void BrowseFfmpeg(object s, RoutedEventArgs e) => Browse(FfmpegBox);
 
     private void Log(string line, bool error = false) =>
-        LogList.Items.Add(error ? "! " + line : line);
+        AppendLog(error ? "! " + line : line);
+    private void AppendLog(string line)
+    {
+        LogBox.AppendText(line + Environment.NewLine);
+        LogBox.ScrollToEnd();
+    }
 
     private void SetBusy(bool busy)
     {
@@ -64,7 +69,7 @@ public partial class MainWindow : Window
 
         _items = null;
         _runner = new ConversionRunner(ff.Value.Ffmpeg, ff.Value.Ffprobe);
-        LogList.Items.Clear();
+        LogBox.Clear();
         _cts = new CancellationTokenSource();
         SetBusy(true);
         StatusText.Text = "Analyserar…";
@@ -97,8 +102,11 @@ public partial class MainWindow : Window
         _cts = new CancellationTokenSource();
         SetBusy(true);
         Bar.Value = 0;
+        var failures = new List<string>();
+        int ok = 0;
         var progress = new Progress<RunProgress>(p =>
         {
+            if (p.IsError) failures.Add(p.Message); else if (p.Message.StartsWith("OK ")) ok++;
             Bar.Maximum = Math.Max(1, p.Total);
             Bar.Value = p.Done;
             StatusText.Text = $"{p.Done}/{p.Total}";
@@ -109,7 +117,9 @@ public partial class MainWindow : Window
             var chosen = (FolderList.ItemsSource as IEnumerable<FolderChoice> ?? []).Where(c => c.IsChecked).Select(c => c.Item).ToList();
             if (chosen.Count == 0) { StatusText.Text = "Inga mappar valda"; return; }
             await _runner.RunAsync(chosen, _options, progress, _cts.Token);
-            StatusText.Text = "Klart (kontrollera loggen efter fel)";
+            Log($"--- Sammanfattning: {ok} lyckades, {failures.Count} fel ---");
+            foreach (string f in failures) Log(f, true);
+            StatusText.Text = failures.Count == 0 ? "Klart" : $"Klart med {failures.Count} fel (se loggen)";
         }
         catch (OperationCanceledException) { StatusText.Text = "Avbruten"; }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

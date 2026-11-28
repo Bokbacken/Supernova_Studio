@@ -1,4 +1,4 @@
-﻿using SupernovaStudio.Core.Fat;
+using SupernovaStudio.Core.Fat;
 
 namespace SupernovaStudio.Core.Convert;
 
@@ -11,7 +11,7 @@ public sealed record FolderPlan(string SourceFolder, string Video, string OutDir
 
 public enum JobKind { Avi, Mp4 }
 
-public sealed record ConvertJob(JobKind Kind, string Destination, IReadOnlyList<string> FfmpegArgs, string Description);
+public sealed record ConvertJob(JobKind Kind, string Destination, IReadOnlyList<string> FfmpegArgs, string Description, string SourceVideo = "");
 
 public sealed record SkippedOutput(JobKind Kind, string Destination, string Reason);
 
@@ -105,7 +105,7 @@ public static class ConversionPlanner
             {
                 var l = VideoLayoutCalculator.Calculate(size, o.AreaWidth, o.AreaHeight, o.AviAspect);
                 string desc = $"{name}: {size.Width}x{size.Height} -> {l.ContentWidth}x{l.ContentHeight} in {l.CanvasWidth}x{l.CanvasHeight}";
-                jobs.Add(new ConvertJob(JobKind.Avi, avi, FfmpegArgs.Avi(plan.Video, avi, l, o), desc));
+                jobs.Add(new ConvertJob(JobKind.Avi, avi, FfmpegArgs.Avi(plan.Video, avi, l, o), desc, plan.Video));
             }
         }
         if (o.WebMp4 || o.Mp4Only)
@@ -114,7 +114,7 @@ public static class ConversionPlanner
             else if (!SamePath(plan.Video, mp4))
             {
                 string desc = $"{name}: web MP4 ({(o.WebAspect == WebAspectMode.Keep ? "" : o.WebAspect + ", ")}H.264, max {o.WebHeight}p, {o.WebKbps} kbit/s)";
-                jobs.Add(new ConvertJob(JobKind.Mp4, mp4, FfmpegArgs.Mp4(plan.Video, mp4, o), desc));
+                jobs.Add(new ConvertJob(JobKind.Mp4, mp4, FfmpegArgs.Mp4(plan.Video, mp4, o), desc, plan.Video));
             }
         }
         return new FolderJobs(jobs, skipped);
