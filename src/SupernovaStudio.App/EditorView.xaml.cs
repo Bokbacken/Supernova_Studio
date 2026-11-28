@@ -116,6 +116,45 @@ public partial class EditorView : UserControl
         VideoText.Text = $"Videons tid {Fmt(Video.Position.TotalSeconds)}   VIDEOGAP {_doc!.VideoGapMs / 1000.0:0.###} s";
     }
 
+    private async void TrimVideo(object s, RoutedEventArgs e)
+    {
+        try
+        {
+            if (_doc is null || _txtPath is null || _videoPath is null) { InfoText.Text = "Öppna en låt med video först."; return; }
+            if (_doc.VideoGapMs <= 0) { InfoText.Text = "VIDEOGAP är 0 eller negativ – inget att kapa."; return; }
+            if (!VideoTrim.IsSupported(_videoPath)) { InfoText.Text = "Bara .mp4 och .avi kan kapas."; return; }
+            string? ff = Ffmpeg(); if (ff is null) return;
+            double skip = _doc.VideoGapMs / 1000.0;
+            string name = Path.GetFileName(_videoPath);
+            if (MessageBox.Show(
+                    $"Kapar bort de första {skip:0.###} s av {name} (omkodning, tar en stund).\n\n" +
+                    $"Originalet sparas som {name}.orig, VIDEOGAP sätts till 0 och .txt sparas.\n" +
+                    "Kör sedan Konvertera på låten för att få rätt format till enheten.\n\nFortsätta?",
+                    "Kapa video", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
+
+            if (_playing) PlayPause(this, new RoutedEventArgs());
+            Video.Source = null; _videoReady = false; _player.Close();
+            InfoText.Text = "Kapar video… (ffmpeg)";
+            string? err = await VideoTrim.RunAsync(ff, _videoPath, skip);
+            if (err is not null) { InfoText.Text = err; await LoadAsync(); return; }
+
+            string orig = _videoPath + ".orig";
+            if (!File.Exists(orig)) File.Move(_videoPath, orig); else File.Delete(_videoPath);
+            File.Move(VideoTrim.TempPath(_videoPath), _videoPath);
+
+            // Is the audio the video file, START/END (file time) move with the cut.
+            uint skipMs = (uint)_doc.VideoGapMs;
+            if (_audioSkip > 0)
+            {
+                _doc.StartMs = _doc.StartMs > skipMs ? _doc.StartMs - skipMs : 0;
+                _doc.EndMs = _doc.EndMs > skipMs ? _doc.EndMs - skipMs : 0;
+            }
+            _doc.VideoGapMs = 0;
+            SaveTxt(this, new RoutedEventArgs());
+        }
+        catch (Exception ex) { InfoText.Text = "Kunde inte kapa: " + ex.Message; }
+    }
+
     private void UpdateTagsText() =>
         TagsText.Text = _doc is null ? "" : $"GAP {_doc.GapMs} ms   START {(_doc.StartMs > 0 ? Fmt(_doc.StartMs / 1000.0) : "–")}   STOP {(_doc.EndMs > 0 ? Fmt(_doc.EndMs / 1000.0) : "–")}";
 

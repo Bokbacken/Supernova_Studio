@@ -51,6 +51,17 @@ public class UsdxWriterTests
     }
 
     [Fact]
+    public void VideoTrim_ArgsAccurateSeekAndCodec()
+    {
+        var a = SupernovaStudio.Core.Convert.VideoTrim.BuildArgs("in.mp4", "out.mp4", 73.44);
+        Assert.Equal(new[] { "-ss", "73.44", "-i", "in.mp4" }, a.Skip(a.IndexOf("-ss")).Take(4));
+        Assert.Contains("libx264", a);
+        Assert.Equal("out.mp4", a[^1]);
+        Assert.Contains("mpeg4", SupernovaStudio.Core.Convert.VideoTrim.BuildArgs("in.avi", "out.avi", 5));
+        Assert.Equal(System.IO.Path.Combine("d", "v.trim.mp4"), SupernovaStudio.Core.Convert.VideoTrim.TempPath(System.IO.Path.Combine("d", "v.mp4")));
+    }
+
+    [Fact]
     public void TempoChanges_Refused()
     {
         string s = Song.Replace("E\r\n", "B 8 130\r\nE\r\n");

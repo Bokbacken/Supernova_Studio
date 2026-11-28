@@ -83,6 +83,7 @@
             <Button Content="STOP = markör" Click="SetEnd" ToolTip="#END: låten avslutas vid markören även om filen fortsätter."/>
             <Button Content="VIDEOGAP (se Video ovan)" Click="SetVideoGap" ToolTip="#VIDEOGAP: hur långt före ljudet videon ligger (s). Ställ in videobilden som hör till ljudet vid markören först."/>
             <Button Content="Rensa START/STOP" Click="ClearStartEnd" ToolTip="Tar bort #START och #END."/>
+            <Button Content="Kapa bort VIDEOGAP ur videon…" Click="TrimVideo" ToolTip="Omkodar videofilen utan de första VIDEOGAP-sekunderna (sparar plats), sätter VIDEOGAP till 0 och sparar .txt. Originalet sparas som .orig."/>
             <TextBlock x:Name="TagsText" FontFamily="Consolas"/>
         </WrapPanel>
         <TextBlock Foreground="Gray" TextWrapping="Wrap" Margin="0,4,0,0" Text="GAP = när första ordet sjungs. START = där uppspelningen börjar (hoppa över intro). STOP = där låten slutar. VIDEOGAP = videons förskjutning mot ljudet. Alla sparas med Spara till .txt."/>
