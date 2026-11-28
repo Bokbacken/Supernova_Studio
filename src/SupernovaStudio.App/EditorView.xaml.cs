@@ -24,6 +24,9 @@ public partial class EditorView : UserControl
     private readonly MediaPlayer _player = new();
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(30) };
     private bool _playing;
+    // When the audio is the video file itself, VIDEOGAP is where the song starts in that file: skip it.
+    private double _audioSkip;
+    private double VideoOffsetSec => _audioSkip > 0 ? _audioSkip : (_doc?.VideoGapMs ?? 0) / 1000.0;
 
     public EditorView()
     {
@@ -39,11 +42,11 @@ public partial class EditorView : UserControl
         _timer.Tick += (_, _) =>
         {
             if (!_playing) return;
-            Wave.PlaySec = _player.Position.TotalSeconds;
+            Wave.PlaySec = _player.Position.TotalSeconds - _audioSkip;
             UpdateLyrics(Wave.PlaySec * 1000);
             if (_videoReady && _doc is not null)
             {
-                double target = Wave.PlaySec + _doc.VideoGapMs / 1000.0;
+                double target = Wave.PlaySec + VideoOffsetSec;
                 if (target >= 0 && Math.Abs(Video.Position.TotalSeconds - target) > 0.15) Video.Position = TimeSpan.FromSeconds(target);
             }
             if (Wave.PlaySec > Wave.ViewEnd) Wave.SetView(Wave.PlaySec - 1, Wave.PlaySec - 1 + (Wave.ViewEnd - Wave.ViewStart));
@@ -79,7 +82,7 @@ public partial class EditorView : UserControl
     private void SeekVideo(double audioSec)
     {
         if (!_videoReady || _doc is null) return;
-        Video.Position = TimeSpan.FromSeconds(Math.Max(0, audioSec + _doc.VideoGapMs / 1000.0));
+        Video.Position = TimeSpan.FromSeconds(Math.Max(0, audioSec + VideoOffsetSec));
     }
 
     private void VideoFailed(object s, ExceptionRoutedEventArgs e) { _videoReady = false; VideoText.Text = "Videon kan inte visas här: " + e.ErrorException.Message; }
@@ -214,6 +217,13 @@ public partial class EditorView : UserControl
         try
         {
             _karaoke = await StereoPcm.DecodeAsync(ff, audio);
+            bool audioIsVideo = VideoExt.Contains(Path.GetExtension(audio), StringComparer.OrdinalIgnoreCase);
+            _audioSkip = audioIsVideo && _doc.VideoGapMs > 0 ? _doc.VideoGapMs / 1000.0 : 0;
+            if (_audioSkip > 0)
+            {
+                int n = Math.Min(_karaoke.Length, (int)(_audioSkip * _karaoke.SampleRate));
+                _karaoke = new StereoPcm(_karaoke.Left[n..], _karaoke.Right[n..], _karaoke.SampleRate);
+            }
             _diff = null; _original = null;
             _player.Open(new Uri(audio));
             LoadVideo(dir, audio);
@@ -221,7 +231,8 @@ public partial class EditorView : UserControl
             ApplyFilter();
             Wave.FitAll();
             SyncScroll();
-            InfoText.Text = $"{_doc.Title} – {_doc.Artist}   GAP {_doc.GapMs} ms, längd {Fmt(_karaoke.DurationSeconds)}";
+            InfoText.Text = $"{_doc.Title} – {_doc.Artist}   GAP {_doc.GapMs} ms, längd {Fmt(_karaoke.DurationSeconds)}" +
+                (_audioSkip > 0 ? $"   Hoppar över första {_audioSkip:0.##} s av filen (VIDEOGAP, ljudet är videofilen)" : "");
         }
         catch (Exception ex) { InfoText.Text = "Fel: " + ex.Message; }
     }
@@ -289,7 +300,7 @@ public partial class EditorView : UserControl
     {
         if (_karaoke is null) return;
         if (_playing) { _player.Pause(); if (_videoReady) Video.Pause(); _playing = false; PlayBtn.Content = "▶ Spela från markör"; Wave.PlaySec = -1; Wave.InvalidateVisual(); return; }
-        _player.Position = TimeSpan.FromSeconds(Wave.CursorSec);
+        _player.Position = TimeSpan.FromSeconds(Wave.CursorSec + _audioSkip);
         _player.Play(); _playing = true; PlayBtn.Content = "⏸ Paus";
         if (_videoReady) { SeekVideo(Wave.CursorSec); Video.Play(); }
     }
