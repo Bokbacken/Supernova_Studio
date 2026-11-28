@@ -9,6 +9,7 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="120"/>
         </Grid.RowDefinitions>
         <Grid.Resources>
@@ -32,16 +33,18 @@
         </WrapPanel>
 
         <Border Grid.Row="1" BorderBrush="Gray" BorderThickness="1">
-            <local:WaveformControl x:Name="Wave" ClipToBounds="True"/>
+            <DockPanel><ScrollBar x:Name="WaveScroll" DockPanel.Dock="Bottom" Orientation="Horizontal" Scroll="WaveScrolled" SmallChange="0.5" LargeChange="5"/><local:WaveformControl x:Name="Wave" ClipToBounds="True"/></DockPanel>
         </Border>
 
-        <Border Grid.Row="2" Background="#14181f" Margin="0,6,0,0" Padding="8" Height="120">
+        <Grid Grid.Row="2" Margin="0,6,0,0" Height="135"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <Border Grid.Column="1" Background="Black" Width="240" Margin="6,0,0,0"><MediaElement x:Name="Video" LoadedBehavior="Manual" UnloadedBehavior="Manual" ScrubbingEnabled="True" Volume="0" Stretch="Uniform" MediaFailed="VideoFailed"/></Border>
+        <Border Background="#14181f" Padding="8">
             <StackPanel VerticalAlignment="Center">
                 <TextBlock x:Name="LyDots" Foreground="#555" FontSize="22" HorizontalAlignment="Center" MinHeight="28"/>
                 <TextBlock x:Name="LyCur" FontSize="30" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"/>
                 <TextBlock x:Name="LyNext" FontSize="18" Foreground="#9aa3b2" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"/>
             </StackPanel>
-        </Border>
+        </Border></Grid>
         <WrapPanel Grid.Row="3" Margin="0,6,0,0">
             <Button x:Name="PlayBtn" Content="▶ Spela från markör" Click="PlayPause"/>
             <Button Content="Zooma ut" Click="ZoomOut"/>
@@ -56,12 +59,22 @@
             <TextBox x:Name="DeltaBox" Text="250" Width="70" Margin="0,0,8,0" VerticalContentAlignment="Center"/>
             <Button Content="Fördröj från markör" Click="ShiftFromCursor" ToolTip="Allt som börjar vid eller efter markören flyttas lika mycket (minus = tidigare)."/>
             <Button Content="Flytta hela låten" Click="ShiftAllClick"/>
-            <Button Content="Sätt första ordet = markör" Click="SetFirst"/>
+            <Button Content="Flytta låten: första ordet = markör" Click="MoveToCursor" ToolTip="Flyttar hela låten så att första ordet hamnar vid markören. Ingen slutpunkt behövs."/>
+            <Button Content="Sätt första ordet = markör" Click="SetFirst" ToolTip="Första av två punkter: kombinera med sista ordet för att sträcka texten."/>
             <Button Content="Sätt sista ordet = markör" Click="SetLast"/>
             <Button Content="Ångra allt" Click="Reload" ToolTip="Läser om filen och nollställer räknaren."/>
             <TextBlock x:Name="LedgerText" FontWeight="SemiBold"/>
         </WrapPanel>
 
-        <ListBox Grid.Row="5" x:Name="LedgerList" Margin="0,6,0,0" FontFamily="Consolas"/>
+        <WrapPanel Grid.Row="5" Margin="0,6,0,0">
+            <TextBlock Text="Video:" FontWeight="SemiBold"/>
+            <Button Content="◀◀ 1 s" Click="VStep" Tag="-1000"/>
+            <Button Content="◀ bild" Click="VStep" Tag="-40" ToolTip="En bildruta bakåt (antar 25 bilder/s)"/>
+            <Button Content="bild ▶" Click="VStep" Tag="40" ToolTip="En bildruta framåt (antar 25 bilder/s)"/>
+            <Button Content="1 s ▶▶" Click="VStep" Tag="1000"/>
+            <Button Content="Videons bild = markörens ljud (sätt VIDEOGAP)" Click="SetVideoGap" ToolTip="Ställ in videon på den bild som hör ihop med ljudet vid markören och tryck här. VIDEOGAP räknas ut."/>
+            <TextBlock x:Name="VideoText" FontFamily="Consolas"/>
+        </WrapPanel>
+        <ListBox Grid.Row="6" x:Name="LedgerList" Margin="0,6,0,0" FontFamily="Consolas"/>
     </Grid>
 </UserControl>

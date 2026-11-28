@@ -24,12 +24,48 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         Editor.FfmpegDirProvider = () => FfmpegBox.Text.Trim();
+        LoadSettings();
+        Closing += (_, _) => SaveSettings();
     }
 
-    private static void Browse(System.Windows.Controls.TextBox box)
+    private static void Browse(System.Windows.Controls.ComboBox box)
     {
-        var dlg = new OpenFolderDialog();
+        var dlg = new OpenFolderDialog { InitialDirectory = Directory.Exists(box.Text) ? box.Text : null };
         if (dlg.ShowDialog() == true) box.Text = dlg.FolderName;
+    }
+
+    private (string Key, System.Windows.Controls.ComboBox Box)[] FolderBoxes => new[]
+        { ("Source", SourceBox), ("Dest", DestBox), ("Ffmpeg", FfmpegBox) };
+
+    private System.Windows.Controls.CheckBox[] Checks => new[]
+        { WebBox, QsvBox, HwBox, NoUpscaleBox, Mp4OnlyBox, RepairBox, KeepRootBox, ForceBox };
+    private System.Windows.Controls.ComboBox[] Combos => new[] { AviAspectBox, WebAspectBox, NameModeBox };
+
+    private void LoadSettings()
+    {
+        AppSettings.Load();
+        var st = AppSettings.Current;
+        foreach (var (key, box) in FolderBoxes)
+        {
+            box.ItemsSource = st.GetHistory(key).ToList();
+            box.Text = st.Get(key);
+        }
+        foreach (var c in Checks) if (st.Values.TryGetValue("chk." + c.Name, out var v)) c.IsChecked = v == "1";
+        foreach (var c in Combos) if (int.TryParse(st.Get("cmb." + c.Name), out int i) && i >= 0 && i < c.Items.Count) c.SelectedIndex = i;
+    }
+
+    private void SaveSettings()
+    {
+        var st = AppSettings.Current;
+        foreach (var (key, box) in FolderBoxes)
+        {
+            st.Set(key, box.Text.Trim());
+            st.Remember(key, box.Text);
+            box.ItemsSource = st.GetHistory(key).ToList();
+        }
+        foreach (var c in Checks) st.Set("chk." + c.Name, c.IsChecked == true ? "1" : "0");
+        foreach (var c in Combos) st.Set("cmb." + c.Name, c.SelectedIndex.ToString());
+        st.Save();
     }
 
     private void BrowseSource(object s, RoutedEventArgs e) => Browse(SourceBox);
@@ -72,6 +108,7 @@ public partial class MainWindow : Window
         };
         var mode = NameModeBox.SelectedIndex == 1 ? FatNameMode.Unicode : FatNameMode.Ascii;
 
+        SaveSettings();
         _items = null;
         _runner = new ConversionRunner(ff.Value.Ffmpeg, ff.Value.Ffprobe);
         LogBox.Clear();

@@ -42,6 +42,7 @@ jobs:
           dotnet tool install -g vpk --version 1.2.161
           vpk pack --packId SupernovaStudio --packTitle "Supernova Studio" --packVersion ${{ steps.ver.outputs.version }} `
             --packDir publish --mainExe SupernovaStudio.exe --outputDir releases
+          Get-ChildItem releases -Filter "*Setup.exe" | ForEach-Object { Rename-Item $_.FullName "SupernovaStudio-Setup-${{ steps.ver.outputs.version }}.exe" }
 
       - uses: actions/upload-artifact@v4
         with:

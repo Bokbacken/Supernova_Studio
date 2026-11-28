@@ -28,13 +28,13 @@
                 <Style TargetType="Button"><Setter Property="Margin" Value="6,3,0,3"/><Setter Property="Padding" Value="10,3"/></Style>
             </Grid.Resources>
             <TextBlock Grid.Row="0" Text="Källa (mapp)"/>
-            <TextBox Grid.Row="0" Grid.Column="1" x:Name="SourceBox"/>
+            <ComboBox Grid.Row="0" Grid.Column="1" x:Name="SourceBox" IsEditable="True" Margin="0,3"/>
             <Button Grid.Row="0" Grid.Column="2" Content="Välj mapp…" Click="BrowseSource"/>
             <TextBlock Grid.Row="1" Text="Mål (SD-kort / mapp)"/>
-            <TextBox Grid.Row="1" Grid.Column="1" x:Name="DestBox"/>
+            <ComboBox Grid.Row="1" Grid.Column="1" x:Name="DestBox" IsEditable="True" Margin="0,3"/>
             <Button Grid.Row="1" Grid.Column="2" Content="Välj mapp…" Click="BrowseDest"/>
             <TextBlock Grid.Row="2" Text="ffmpeg (valfritt)"/>
-            <TextBox Grid.Row="2" Grid.Column="1" x:Name="FfmpegBox" ToolTip="Mapp med ffmpeg.exe och ffprobe.exe. Tomt = medföljande eller PATH."/>
+            <ComboBox Grid.Row="2" Grid.Column="1" x:Name="FfmpegBox" IsEditable="True" Margin="0,3" ToolTip="Mapp med ffmpeg.exe och ffprobe.exe. Tomt = medföljande eller PATH."/>
             <Button Grid.Row="2" Grid.Column="2" Content="Välj mapp…" Click="BrowseFfmpeg"/>
         </Grid>
 

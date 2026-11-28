@@ -21,6 +21,7 @@ public sealed class WaveformControl : FrameworkElement
     public double PlaySec { get; set; } = -1;
     public double DurationSec => _samples is null ? (Doc is null ? 0 : 600) : (double)_samples.Length / _rate;
     public event Action<double>? CursorChanged;
+    public event Action? ViewChanged;
 
     public void SetSamples(float[]? s, int rate)
     {
@@ -29,13 +30,13 @@ public sealed class WaveformControl : FrameworkElement
         InvalidateVisual();
     }
 
-    public void FitAll() { ViewStart = 0; ViewEnd = Math.Max(1, DurationSec); InvalidateVisual(); }
+    public void FitAll() { ViewStart = 0; ViewEnd = Math.Max(1, DurationSec); InvalidateVisual(); ViewChanged?.Invoke(); }
 
     public void SetView(double start, double end)
     {
         double len = Math.Clamp(end - start, 0.05, Math.Max(0.05, DurationSec));
         start = Math.Clamp(start, 0, Math.Max(0, DurationSec - len));
-        ViewStart = start; ViewEnd = start + len; InvalidateVisual();
+        ViewStart = start; ViewEnd = start + len; InvalidateVisual(); ViewChanged?.Invoke();
     }
 
     public void Zoom(double factor, double centerSec)

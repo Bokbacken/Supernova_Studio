@@ -28,16 +28,105 @@ public partial class EditorView : UserControl
     public EditorView()
     {
         InitializeComponent();
-        Wave.CursorChanged += s => { CursorText.Text = $"Markör: {Fmt(s)}"; if (!_playing) UpdateLyrics(s * 1000); };
+        Wave.CursorChanged += s =>
+        {
+            CursorText.Text = $"Markör: {Fmt(s)}";
+            if (_playing) return;
+            UpdateLyrics(s * 1000);
+            SeekVideo(s);
+        };
+        Wave.ViewChanged += SyncScroll;
         _timer.Tick += (_, _) =>
         {
             if (!_playing) return;
             Wave.PlaySec = _player.Position.TotalSeconds;
             UpdateLyrics(Wave.PlaySec * 1000);
+            if (_videoReady && _doc is not null)
+            {
+                double target = Wave.PlaySec + _doc.VideoGapMs / 1000.0;
+                if (target >= 0 && Math.Abs(Video.Position.TotalSeconds - target) > 0.15) Video.Position = TimeSpan.FromSeconds(target);
+            }
             if (Wave.PlaySec > Wave.ViewEnd) Wave.SetView(Wave.PlaySec - 1, Wave.PlaySec - 1 + (Wave.ViewEnd - Wave.ViewStart));
             Wave.InvalidateVisual();
         };
         _timer.Start();
+    }
+
+    private string? _videoPath;
+    private bool _videoReady, _syncingScroll;
+    private static readonly string[] VideoExt = { ".mp4", ".avi", ".mkv", ".webm", ".mpg", ".mpeg" };
+
+    private void SyncScroll()
+    {
+        _syncingScroll = true;
+        double len = Wave.ViewEnd - Wave.ViewStart;
+        WaveScroll.ViewportSize = len;
+        WaveScroll.Minimum = 0;
+        WaveScroll.Maximum = Math.Max(0, Wave.DurationSec - len);
+        WaveScroll.LargeChange = len * 0.9;
+        WaveScroll.SmallChange = len * 0.1;
+        WaveScroll.Value = Wave.ViewStart;
+        _syncingScroll = false;
+    }
+
+    private void WaveScrolled(object s, System.Windows.Controls.Primitives.ScrollEventArgs e)
+    {
+        if (_syncingScroll) return;
+        double len = Wave.ViewEnd - Wave.ViewStart;
+        Wave.SetView(e.NewValue, e.NewValue + len);
+    }
+
+    private void SeekVideo(double audioSec)
+    {
+        if (!_videoReady || _doc is null) return;
+        Video.Position = TimeSpan.FromSeconds(Math.Max(0, audioSec + _doc.VideoGapMs / 1000.0));
+    }
+
+    private void VideoFailed(object s, ExceptionRoutedEventArgs e) { _videoReady = false; VideoText.Text = "Videon kan inte visas här: " + e.ErrorException.Message; }
+
+    private void LoadVideo(string dir, string audio)
+    {
+        _videoReady = false; Video.Source = null;
+        _videoPath = VideoExt.Contains(Path.GetExtension(audio), StringComparer.OrdinalIgnoreCase)
+            ? audio
+            : Directory.EnumerateFiles(dir).FirstOrDefault(f => VideoExt.Contains(Path.GetExtension(f), StringComparer.OrdinalIgnoreCase));
+        if (_videoPath is null) { VideoText.Text = "Ingen video i mappen."; return; }
+        Video.MediaOpened += OnVideoOpened;
+        Video.Source = new Uri(_videoPath);
+        Video.Play(); Video.Pause();
+    }
+
+    private void OnVideoOpened(object s, RoutedEventArgs e)
+    {
+        Video.MediaOpened -= OnVideoOpened;
+        _videoReady = true; UpdateVideoText();
+    }
+
+    private void UpdateVideoText() =>
+        VideoText.Text = _doc is null ? "" : $"VIDEOGAP {_doc.VideoGapMs / 1000.0:0.###} s   ({Path.GetFileName(_videoPath)})";
+
+    private void VStep(object s, RoutedEventArgs e)
+    {
+        if (!_videoReady || _playing) return;
+        double ms = double.Parse((string)((Button)s).Tag, System.Globalization.CultureInfo.InvariantCulture);
+        Video.Position = TimeSpan.FromMilliseconds(Math.Max(0, Video.Position.TotalMilliseconds + ms));
+        VideoText.Text = $"Videons tid {Fmt(Video.Position.TotalSeconds)}   VIDEOGAP {_doc!.VideoGapMs / 1000.0:0.###} s";
+    }
+
+    private void SetVideoGap(object s, RoutedEventArgs e)
+    {
+        if (!_videoReady || _doc is null) return;
+        _doc.VideoGapMs = (int)Math.Round(Video.Position.TotalMilliseconds - Wave.CursorSec * 1000);
+        UpdateVideoText();
+        InfoText.Text = "VIDEOGAP ändrad (sparas inte till filen än).";
+    }
+
+    private void MoveToCursor(object s, RoutedEventArgs e)
+    {
+        if (_doc is null) return;
+        var span = TimingEdit.SpanMs(_doc);
+        if (span is null) return;
+        TimingEdit.ShiftAll(_doc, Wave.CursorSec * 1000 - span.Value.First, _ledger); AfterEdit();
     }
 
     private static string Fmt(double s) => TimeSpan.FromSeconds(s).ToString(@"m\:ss\.fff");
@@ -64,9 +153,11 @@ public partial class EditorView : UserControl
 
     private async void OpenTxt(object s, RoutedEventArgs e)
     {
-        var dlg = new OpenFileDialog { Filter = "UltraStar (*.txt)|*.txt" };
+        var dlg = new OpenFileDialog { Filter = "UltraStar (*.txt)|*.txt", InitialDirectory = AppSettings.Current.Get("EditorDir") };
         if (dlg.ShowDialog() != true) return;
         _txtPath = dlg.FileName;
+        AppSettings.Current.Set("EditorDir", Path.GetDirectoryName(_txtPath) ?? "");
+        AppSettings.Current.Save();
         await LoadAsync();
     }
 
@@ -95,9 +186,11 @@ public partial class EditorView : UserControl
             _karaoke = await StereoPcm.DecodeAsync(ff, audio);
             _diff = null; _original = null;
             _player.Open(new Uri(audio));
+            LoadVideo(dir, audio);
             Wave.Doc = _doc;
             ApplyFilter();
             Wave.FitAll();
+            SyncScroll();
             InfoText.Text = $"{_doc.Title} – {_doc.Artist}   GAP {_doc.GapMs} ms, längd {Fmt(_karaoke.DurationSeconds)}";
         }
         catch (Exception ex) when (ex is IOException or InvalidOperationException) { InfoText.Text = ex.Message; }
@@ -165,9 +258,10 @@ public partial class EditorView : UserControl
     private void PlayPause(object s, RoutedEventArgs e)
     {
         if (_karaoke is null) return;
-        if (_playing) { _player.Pause(); _playing = false; PlayBtn.Content = "▶ Spela från markör"; Wave.PlaySec = -1; Wave.InvalidateVisual(); return; }
+        if (_playing) { _player.Pause(); if (_videoReady) Video.Pause(); _playing = false; PlayBtn.Content = "▶ Spela från markör"; Wave.PlaySec = -1; Wave.InvalidateVisual(); return; }
         _player.Position = TimeSpan.FromSeconds(Wave.CursorSec);
         _player.Play(); _playing = true; PlayBtn.Content = "⏸ Paus";
+        if (_videoReady) { SeekVideo(Wave.CursorSec); Video.Play(); }
     }
 
     private void ZoomOut(object s, RoutedEventArgs e) => Wave.Zoom(2, Wave.CursorSec);
@@ -205,7 +299,7 @@ public partial class EditorView : UserControl
         _newFirst = _newLast = null; AfterEdit();
     }
 
-    private void AfterEdit() { Wave.Doc = _doc; Wave.InvalidateVisual(); RefreshLedger(); }
+    private void AfterEdit() { UpdateVideoText(); Wave.Doc = _doc; Wave.InvalidateVisual(); RefreshLedger(); }
 
     private void RefreshLedger()
     {
