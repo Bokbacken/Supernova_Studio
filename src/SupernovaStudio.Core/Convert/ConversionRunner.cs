@@ -42,10 +42,10 @@ public sealed class ConversionRunner
 
     public ConversionRunner(string ffmpeg, string ffprobe) { _ffmpeg = ffmpeg; _ffprobe = ffprobe; }
 
-    public async Task<IReadOnlyList<PlanItem>> PrepareAsync(string source, string dest, ConvertOptions o, FatNameMode mode, CancellationToken ct)
+    public async Task<IReadOnlyList<PlanItem>> PrepareAsync(string source, string dest, ConvertOptions o, FatNameMode mode, CancellationToken ct, bool keepRootFolder = false)
     {
         var items = new List<PlanItem>();
-        foreach (var plan in ConversionPlanner.PlanFolders(source, dest, mode))
+        foreach (var plan in ConversionPlanner.PlanFolders(source, dest, mode, keepRootFolder))
         {
             ct.ThrowIfCancellationRequested();
             var (code, output, err) = await RunProcessAsync(_ffprobe, FfmpegArgs.Probe(plan.Video), ct);

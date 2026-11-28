@@ -33,6 +33,22 @@ public class PlannerNameTests : IDisposable
     }
 
     [Fact]
+    public void SubfoldersFlattenByDefaultAndKeepRootWhenAsked()
+    {
+        string root = Path.Combine(_tmp, "Singstar");
+        foreach (string s in new[] { "A", "B" })
+        {
+            Directory.CreateDirectory(Path.Combine(root, s));
+            File.WriteAllText(Path.Combine(root, s, s + ".mp4"), "x");
+        }
+        string dest = Path.Combine(_tmp, "sd");
+        Assert.Equal(new[] { Path.Combine(dest, "A"), Path.Combine(dest, "B") },
+            ConversionPlanner.PlanFolders(root, dest).Select(p => p.OutDir).OrderBy(x => x));
+        Assert.Equal(new[] { Path.Combine(dest, "Singstar", "A"), Path.Combine(dest, "Singstar", "B") },
+            ConversionPlanner.PlanFolders(root, dest, FatNameMode.Ascii, true).Select(p => p.OutDir).OrderBy(x => x));
+    }
+
+    [Fact]
     public async Task RunnerCopiesRenamedFilesAndRewritesTagFile()
     {
         string src = Song();

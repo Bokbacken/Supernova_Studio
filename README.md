@@ -60,3 +60,6 @@ Studio sanitiserar mapp- och filnamn (default Ascii: åäö -> aao, " -> ', + ->
 
 ## Aspect ratio-varianter
 AVI (enhet): Fit (default, som skriptet: hela bilden med svarta kanter), Fill (beskär så området fylls), Stretch (ignorerar proportioner). MP4 (webb): Keep (default, källans DAR), Pad16x9 (svarta kanter), Crop16x9 (beskär). Alla ger samma storlekar som övrig layout; overifierat på enheten.
+
+## Undermappar och urval
+Som skriptet: rotmappen hamnar i Mål\<rotnamn>, undermappar direkt i Mål\<relativ sökväg> (alltså utan rotnamnet). Alternativet 'Behåll källmappens namn som toppmapp' ger Mål\<rot>\<undermapp>. Efter Analysera kan enskilda mappar bockas ur innan Starta.

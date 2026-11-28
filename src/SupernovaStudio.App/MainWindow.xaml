@@ -54,6 +54,8 @@
                 <ComboBoxItem Content="Crop 16:9 – beskuren"/>
             </ComboBox>
             <CheckBox x:Name="Mp4OnlyBox" Content="Bara MP4"/>
+            <CheckBox x:Name="KeepRootBox" Content="Behåll källmappens namn som toppmapp"
+                      ToolTip="Av: undermappar hamnar direkt på målet. På: Mål\Källmapp\Undermapp."/>
             <CheckBox x:Name="ForceBox" Content="Skriv över befintliga"/>
             <TextBlock Text="Filnamn:" VerticalAlignment="Center"/>
             <ComboBox x:Name="NameModeBox" SelectedIndex="0" MinWidth="120">
@@ -65,7 +67,25 @@
             <Button x:Name="CancelBtn" Content="Avbryt" Click="Cancel" IsEnabled="False"/>
         </WrapPanel>
 
-        <ListBox Grid.Row="2" x:Name="LogList" FontFamily="Consolas"/>
+        <Grid Grid.Row="2">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="2*"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <ListBox x:Name="FolderList">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <CheckBox IsChecked="{Binding IsChecked}" Content="{Binding Text}"/>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+            <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,4">
+                <Button Content="Markera alla" Click="SelectAll" Padding="10,2" Margin="0,0,6,0"/>
+                <Button Content="Avmarkera alla" Click="SelectNone" Padding="10,2"/>
+            </StackPanel>
+            <ListBox Grid.Row="2" x:Name="LogList" FontFamily="Consolas"/>
+        </Grid>
 
         <Grid Grid.Row="3" Margin="0,8,0,0">
             <ProgressBar x:Name="Bar" Height="18"/>

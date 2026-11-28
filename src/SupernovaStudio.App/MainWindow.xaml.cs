@@ -6,6 +6,13 @@ using SupernovaStudio.Core.Fat;
 
 namespace SupernovaStudio.App;
 
+public sealed class FolderChoice
+{
+    public bool IsChecked { get; set; } = true;
+    public string Text { get; init; } = "";
+    public required PlanItem Item { get; init; }
+}
+
 public partial class MainWindow : Window
 {
     private ConversionRunner? _runner;
@@ -63,7 +70,9 @@ public partial class MainWindow : Window
         StatusText.Text = "Analyserar…";
         try
         {
-            _items = await _runner.PrepareAsync(src, dest, _options, mode, _cts.Token);
+            _items = await _runner.PrepareAsync(src, dest, _options, mode, _cts.Token, KeepRootBox.IsChecked == true);
+            FolderList.ItemsSource = _items.Where(i => i.Error is null && (i.Jobs.Jobs.Count > 0 || i.Plan.Copies.Count > 0))
+                .Select(i => new FolderChoice { Item = i, Text = $"{Path.GetFileName(i.Plan.SourceFolder)}  ->  {i.Plan.OutDir}" }).ToList();
             int jobs = 0;
             foreach (var it in _items)
             {
@@ -97,7 +106,9 @@ public partial class MainWindow : Window
         });
         try
         {
-            await _runner.RunAsync(_items, _options, progress, _cts.Token);
+            var chosen = (FolderList.ItemsSource as IEnumerable<FolderChoice> ?? []).Where(c => c.IsChecked).Select(c => c.Item).ToList();
+            if (chosen.Count == 0) { StatusText.Text = "Inga mappar valda"; return; }
+            await _runner.RunAsync(chosen, _options, progress, _cts.Token);
             StatusText.Text = "Klart (kontrollera loggen efter fel)";
         }
         catch (OperationCanceledException) { StatusText.Text = "Avbruten"; }
@@ -105,6 +116,15 @@ public partial class MainWindow : Window
         { Log(ex.Message, true); StatusText.Text = "Fel"; }
         finally { SetBusy(false); }
     }
+
+    private void SetAll(bool v)
+    {
+        foreach (var c in FolderList.ItemsSource as IEnumerable<FolderChoice> ?? []) c.IsChecked = v;
+        FolderList.Items.Refresh();
+    }
+
+    private void SelectAll(object s, RoutedEventArgs e) => SetAll(true);
+    private void SelectNone(object s, RoutedEventArgs e) => SetAll(false);
 
     private void Cancel(object s, RoutedEventArgs e) => _cts?.Cancel();
 }

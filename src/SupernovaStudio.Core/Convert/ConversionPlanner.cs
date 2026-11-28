@@ -1,4 +1,4 @@
-using SupernovaStudio.Core.Fat;
+﻿using SupernovaStudio.Core.Fat;
 
 namespace SupernovaStudio.Core.Convert;
 
@@ -31,7 +31,7 @@ public static class ConversionPlanner
     /// by name in a folder wins. The root folder is written to Dest\&lt;root name&gt;, sub folders to
     /// Dest\&lt;path relative to the root&gt; (script behaviour); for a single file, relative to the file's grandparent.
     /// </summary>
-    public static IReadOnlyList<FolderPlan>     PlanFolders(string source, string dest, FatNameMode nameMode = FatNameMode.Ascii)
+    public static IReadOnlyList<FolderPlan>     PlanFolders(string source, string dest, FatNameMode nameMode = FatNameMode.Ascii, bool keepRootFolder = false)
     {
             var names = new NameAllocator();
         string root = Path.GetFullPath(source).TrimEnd('\\', '/');
@@ -61,7 +61,7 @@ public static class ConversionPlanner
                     .OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase).FirstOrDefault();
             if (video is null) continue;
 
-            string relative = string.Equals(folder, root, StringComparison.OrdinalIgnoreCase)
+            string relative = !isFile && keepRootFolder ? Path.Combine(Path.GetFileName(root), folder.Substring(root.Length).TrimStart('\\', '/')) : string.Equals(folder, root, StringComparison.OrdinalIgnoreCase)
                 ? Path.GetFileName(folder)
                 : folder.Substring(basePath.Length).TrimStart('\\', '/');
             string outDir = dest;
