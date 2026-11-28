@@ -1,23 +1,110 @@
-﻿using System.Text;
+using System.IO;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
+using Microsoft.Win32;
+using SupernovaStudio.Core.Convert;
+using SupernovaStudio.Core.Fat;
 
 namespace SupernovaStudio.App;
 
-/// <summary>
-/// Interaction logic for MainWindow.xaml
-/// </summary>
 public partial class MainWindow : Window
 {
+    private ConversionRunner? _runner;
+    private IReadOnlyList<PlanItem>? _items;
+    private ConvertOptions _options = new();
+    private CancellationTokenSource? _cts;
+
     public MainWindow()
     {
         InitializeComponent();
     }
+
+    private static void Browse(System.Windows.Controls.TextBox box)
+    {
+        var dlg = new OpenFolderDialog();
+        if (dlg.ShowDialog() == true) box.Text = dlg.FolderName;
+    }
+
+    private void BrowseSource(object s, RoutedEventArgs e) => Browse(SourceBox);
+    private void BrowseDest(object s, RoutedEventArgs e) => Browse(DestBox);
+    private void BrowseFfmpeg(object s, RoutedEventArgs e) => Browse(FfmpegBox);
+
+    private void Log(string line, bool error = false) =>
+        LogList.Items.Add(error ? "! " + line : line);
+
+    private void SetBusy(bool busy)
+    {
+        AnalyzeBtn.IsEnabled = !busy;
+        StartBtn.IsEnabled = !busy && _items is { Count: > 0 };
+        CancelBtn.IsEnabled = busy;
+    }
+
+    private async void Analyze(object s, RoutedEventArgs e)
+    {
+        string src = SourceBox.Text.Trim(), dest = DestBox.Text.Trim();
+        if (src.Length == 0 || dest.Length == 0) { MessageBox.Show("Välj källa och mål först."); return; }
+        var ff = FfmpegLocator.Find(FfmpegBox.Text.Trim());
+        if (ff is null) { MessageBox.Show("Hittar inte ffmpeg/ffprobe. Ange mapp eller lägg dem i PATH."); return; }
+
+        _options = new ConvertOptions
+        {
+            AviAspect = (AviAspectMode)AviAspectBox.SelectedIndex,
+            WebAspect = (WebAspectMode)WebAspectBox.SelectedIndex,
+            WebMp4 = WebBox.IsChecked == true,
+            Mp4Only = Mp4OnlyBox.IsChecked == true,
+            Force = ForceBox.IsChecked == true,
+        };
+        var mode = NameModeBox.SelectedIndex == 1 ? FatNameMode.Unicode : FatNameMode.Ascii;
+
+        _items = null;
+        _runner = new ConversionRunner(ff.Value.Ffmpeg, ff.Value.Ffprobe);
+        LogList.Items.Clear();
+        _cts = new CancellationTokenSource();
+        SetBusy(true);
+        StatusText.Text = "Analyserar…";
+        try
+        {
+            _items = await _runner.PrepareAsync(src, dest, _options, mode, _cts.Token);
+            int jobs = 0;
+            foreach (var it in _items)
+            {
+                Log($"{it.Plan.SourceFolder}  ->  {it.Plan.OutDir}");
+                if (it.Error is not null) { Log($"   {it.Error}", true); continue; }
+                foreach (var j in it.Jobs.Jobs) { Log($"   {j.Kind}: {j.Description}"); jobs++; }
+                foreach (var k in it.Jobs.Skipped) Log($"   hoppar över {k.Kind} ({k.Reason})");
+                foreach (var c in it.Plan.Copies.Where(c => Path.GetFileName(c.Source) != Path.GetFileName(c.Destination)))
+                    Log($"   namn: {Path.GetFileName(c.Source)} -> {Path.GetFileName(c.Destination)}");
+            }
+            StatusText.Text = $"{_items.Count} mappar, {jobs} konverteringar planerade";
+        }
+        catch (OperationCanceledException) { StatusText.Text = "Avbruten"; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        { Log(ex.Message, true); StatusText.Text = "Fel"; }
+        finally { SetBusy(false); }
+    }
+
+    private async void Start(object s, RoutedEventArgs e)
+    {
+        if (_runner is null || _items is null) return;
+        _cts = new CancellationTokenSource();
+        SetBusy(true);
+        Bar.Value = 0;
+        var progress = new Progress<RunProgress>(p =>
+        {
+            Bar.Maximum = Math.Max(1, p.Total);
+            Bar.Value = p.Done;
+            StatusText.Text = $"{p.Done}/{p.Total}";
+            Log(p.Message, p.IsError);
+        });
+        try
+        {
+            await _runner.RunAsync(_items, _options, progress, _cts.Token);
+            StatusText.Text = "Klart (kontrollera loggen efter fel)";
+        }
+        catch (OperationCanceledException) { StatusText.Text = "Avbruten"; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        { Log(ex.Message, true); StatusText.Text = "Fel"; }
+        finally { SetBusy(false); }
+    }
+
+    private void Cancel(object s, RoutedEventArgs e) => _cts?.Cancel();
 }

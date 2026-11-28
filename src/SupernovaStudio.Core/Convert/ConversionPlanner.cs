@@ -31,8 +31,9 @@ public static class ConversionPlanner
     /// by name in a folder wins. The root folder is written to Dest\&lt;root name&gt;, sub folders to
     /// Dest\&lt;path relative to the root&gt; (script behaviour); for a single file, relative to the file's grandparent.
     /// </summary>
-    public static IReadOnlyList<FolderPlan> PlanFolders(string source, string dest)
+    public static IReadOnlyList<FolderPlan>     PlanFolders(string source, string dest, FatNameMode nameMode = FatNameMode.Ascii)
     {
+            var names = new NameAllocator();
         string root = Path.GetFullPath(source).TrimEnd('\\', '/');
         bool isFile = File.Exists(root);
         if (!isFile && !Directory.Exists(root)) throw new DirectoryNotFoundException(root);
@@ -60,12 +61,26 @@ public static class ConversionPlanner
                     .OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase).FirstOrDefault();
             if (video is null) continue;
 
-            string outDir = string.Equals(folder, root, StringComparison.OrdinalIgnoreCase)
-                ? Path.Combine(dest, Path.GetFileName(folder))
-                : Path.Combine(dest, folder.Substring(basePath.Length).TrimStart('\\', '/'));
-            var copies = Directory.EnumerateFiles(folder).Where(f => Has(CopyExtensions, f))
-                .Select(f => new CopyAction(f, Path.Combine(outDir, Path.GetFileName(f)))).ToList();
-            plans.Add(new FolderPlan(folder, video, outDir, copies));
+            string relative = string.Equals(folder, root, StringComparison.OrdinalIgnoreCase)
+                ? Path.GetFileName(folder)
+                : folder.Substring(basePath.Length).TrimStart('\\', '/');
+            string outDir = dest;
+            foreach (string segment in relative.Split(new[] { '\\', '/' }, StringSplitOptions.RemoveEmptyEntries))
+                outDir = Path.Combine(outDir, names.Allocate(outDir, segment, FatName.SanitizeFolder(segment, nameMode), isFile: false));
+
+            var renames = new Dictionary<string, string>();
+            var targets = new List<(string Src, string Name)>();
+            foreach (string f in Directory.EnumerateFiles(folder).Where(f => Has(CopyExtensions, f)))
+            {
+                string orig = Path.GetFileName(f);
+                string clean = names.Allocate(outDir, orig, FatName.SanitizeFile(orig, nameMode));
+                if (clean != orig) renames[orig] = clean;
+                targets.Add((f, clean));
+            }
+            var copies = targets.Select(t => new CopyAction(t.Src, Path.Combine(outDir, t.Name),
+                renames.Count > 0 && t.Name.EndsWith(".txt", StringComparison.OrdinalIgnoreCase) ? renames : null)).ToList();
+            string stem = FatName.SanitizeFolder(Path.GetFileNameWithoutExtension(video), nameMode);
+            plans.Add(new FolderPlan(folder, video, outDir, copies, stem));
         }
         return plans;
     }
