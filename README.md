@@ -56,7 +56,7 @@ tests/SupernovaStudio.Tests xUnit
 - Skriptets ffmpeg-argument √§r √•tergivna exakt; vid √§ndring av format ska firmware-repot uppdateras ocks√•.
 
 ## FAT-filnamn
-Studio sanitiserar mapp- och filnamn (default Ascii: Â‰ˆ -> aao, " -> ', + -> and/_, : -> -, reserverade namn, max 100 tecken) och skriver om #MP3/#AUDIO/#INSTRUMENTAL/#VOCALS i kopierad .txt. Unicode-l‰ge finns som alternativ. Orsaken pÂ enheten ‰r overifierad.
+Studio sanitiserar mapp- och filnamn (default Ascii: √•√§√∂ -> aao, " -> ', + -> and/_, : -> -, reserverade namn, max 100 tecken) och skriver om #MP3/#AUDIO/#INSTRUMENTAL/#VOCALS i kopierad .txt. Unicode-l√§ge finns som alternativ. Orsaken p√• enheten √§r overifierad.
 
 ## Aspect ratio-varianter
-AVI (enhet): Fit (default, som skriptet: hela bilden med svarta kanter), Fill (besk‰r sÂ omrÂdet fylls), Stretch (ignorerar proportioner). MP4 (webb): Keep (default, k‰llans DAR), Pad16x9 (svarta kanter), Crop16x9 (besk‰r). Alla ger samma storlekar som ˆvrig layout; overifierat pÂ enheten.
+AVI (enhet): Fit (default, som skriptet: hela bilden med svarta kanter), Fill (besk√§r s√• omr√•det fylls), Stretch (ignorerar proportioner). MP4 (webb): Keep (default, k√§llans DAR), Pad16x9 (svarta kanter), Crop16x9 (besk√§r). Alla ger samma storlekar som √∂vrig layout; overifierat p√• enheten.
