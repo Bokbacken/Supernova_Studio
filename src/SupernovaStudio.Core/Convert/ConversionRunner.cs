@@ -95,9 +95,9 @@ public sealed class ConversionRunner
                 try
                 {
                     var (code, _, err) = await RunProcessAsync(_ffmpeg, args, ct);
-                    if (code != 0 && args.IndexOf("-hwaccel") is var h and >= 0)
+                    if (code != 0 && (args.Contains("-hwaccel") || args.Contains("h264_qsv")))
                     {
-                        args.RemoveRange(h, 2);
+                        args = FfmpegArgs.SoftwareFallback(args);
                         TryDelete(part);
                         (code, _, err) = await RunProcessAsync(_ffmpeg, args, ct);
                     }

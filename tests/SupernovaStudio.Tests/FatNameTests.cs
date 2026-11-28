@@ -135,3 +135,20 @@ public class HwDecodeTests
         Assert.DoesNotContain("-hwaccel", SupernovaStudio.Core.Convert.FfmpegArgs.Mp4("in.mp4", "out.mp4", new SupernovaStudio.Core.Convert.ConvertOptions()));
     }
 }
+
+public class QsvTests
+{
+    [Fact]
+    public void QsvUsesGlobalQualityAndFallsBackToX264()
+    {
+        var o = new SupernovaStudio.Core.Convert.ConvertOptions { HwDecode = true, Mp4Qsv = true };
+        var a = SupernovaStudio.Core.Convert.FfmpegArgs.Mp4("in.mp4", "out.mp4", o);
+        Assert.Contains("h264_qsv", a);
+        Assert.Contains("-global_quality", a);
+        var s = SupernovaStudio.Core.Convert.FfmpegArgs.SoftwareFallback(a);
+        Assert.Contains("libx264", s);
+        Assert.Contains("-crf", s);
+        Assert.DoesNotContain("-hwaccel", s);
+        Assert.DoesNotContain("-look_ahead", s);
+    }
+}

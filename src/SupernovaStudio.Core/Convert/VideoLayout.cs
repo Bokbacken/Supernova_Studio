@@ -27,6 +27,8 @@ public sealed record ConvertOptions
     public bool NoUpscale { get; init; }
     /// <summary>Try ffmpeg hardware decoding of the source (-hwaccel auto); the runner retries in software on failure.</summary>
     public bool HwDecode { get; init; }
+    /// <summary>Encode the web MP4 with Intel Quick Sync (h264_qsv); the runner retries with libx264 on failure.</summary>
+    public bool Mp4Qsv { get; init; }
     public bool WebMp4 { get; init; }
     public bool Mp4Only { get; init; }
     public int WebHeight { get; init; } = 720;

@@ -65,6 +65,7 @@ public partial class MainWindow : Window
             Mp4Only = Mp4OnlyBox.IsChecked == true,
             NoUpscale = NoUpscaleBox.IsChecked == true,
             HwDecode = HwBox.IsChecked == true,
+            Mp4Qsv = QsvBox.IsChecked == true,
             Force = ForceBox.IsChecked == true,
         };
         var mode = NameModeBox.SelectedIndex == 1 ? FatNameMode.Unicode : FatNameMode.Ascii;

@@ -56,6 +56,23 @@ public static class FfmpegArgs
             : $"{square},scale={I(w)}:{I(h)}:force_original_aspect_ratio=increase:flags=lanczos,crop={I(w)}:{I(h)},setsar=1";
     }
 
+    /// <summary>Same job without hardware acceleration: drops -hwaccel and swaps h264_qsv for libx264.</summary>
+    public static List<string> SoftwareFallback(IEnumerable<string> args)
+    {
+        var l = args.ToList();
+        int h = l.IndexOf("-hwaccel");
+        if (h >= 0) l.RemoveRange(h, 2);
+        int q = l.IndexOf("h264_qsv");
+        if (q >= 0)
+        {
+            l[q] = "libx264";
+            l[q + 1] = "-preset";
+            l[q + 2] = "medium";
+            l[l.IndexOf("-global_quality")] = "-crf";
+        }
+        return l;
+    }
+
     private static IReadOnlyList<string> WithHw(ConvertOptions o, string[] a)
     {
         if (!o.HwDecode) return a;
@@ -70,8 +87,8 @@ public static class FfmpegArgs
     /// <summary>H.264 High + AAC web MP4, faststart.</summary>
     public static IReadOnlyList<string> Mp4(string input, string output, ConvertOptions o) => WithHw(o, new[]
     {
-        "-y", "-v", "error", "-i", input, "-vf", Mp4Filter(o), "-c:v", "libx264", "-preset", "medium",
-        "-profile:v", "high", "-pix_fmt", "yuv420p", "-crf", "23", "-maxrate", $"{I(o.WebKbps)}k", "-bufsize", $"{I(o.WebKbps * 2)}k",
+        "-y", "-v", "error", "-i", input, "-vf", Mp4Filter(o), "-c:v", o.Mp4Qsv ? "h264_qsv" : "libx264", o.Mp4Qsv ? "-look_ahead" : "-preset", o.Mp4Qsv ? "0" : "medium",
+        "-profile:v", "high", "-pix_fmt", "yuv420p", o.Mp4Qsv ? "-global_quality" : "-crf", "23", "-maxrate", $"{I(o.WebKbps)}k", "-bufsize", $"{I(o.WebKbps * 2)}k",
         "-c:a", "aac", "-b:a", $"{I(o.AudioKbps)}k", "-ar", "44100", "-ac", "2", "-movflags", "+faststart", output,
     });
 }
