@@ -138,7 +138,14 @@ public partial class MainWindow : Window
         StatusText.Text = "Analyserar…";
         try
         {
-            _items = await _runner.PrepareAsync(src, dest, _options, mode, _cts.Token, KeepRootBox.IsChecked == true);
+            _items = await _runner.PrepareAsync(src, dest, _options, mode, _cts.Token, KeepRootBox.IsChecked == true,
+                new Progress<(int Done, int Total, string Name)>(p =>
+                {
+                    Bar.Maximum = Math.Max(1, p.Total);
+                    Bar.Value = p.Done;
+                    StatusText.Text = $"Analyserar {p.Done}/{p.Total}  {p.Name}";
+                }));
+            Bar.Value = 0;
             FolderList.ItemsSource = _items.Where(i => i.Error is null)
                 .Select(i => new FolderChoice { Item = i, Text = $"{Path.GetFileName(i.Plan.SourceFolder)}  ->  {i.Plan.OutDir}" }).ToList();
             int jobs = 0;

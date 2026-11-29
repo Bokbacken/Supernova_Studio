@@ -42,43 +42,48 @@ public sealed class ConversionRunner
 
     public ConversionRunner(string ffmpeg, string ffprobe) { _ffmpeg = ffmpeg; _ffprobe = ffprobe; }
 
-    public async Task<IReadOnlyList<PlanItem>> PrepareAsync(string source, string dest, ConvertOptions o, FatNameMode mode, CancellationToken ct, bool keepRootFolder = false)
+    public async Task<IReadOnlyList<PlanItem>> PrepareAsync(string source, string dest, ConvertOptions o, FatNameMode mode, CancellationToken ct, bool keepRootFolder = false, IProgress<(int Done, int Total, string Name)>? progress = null)
     {
-        var items = new List<PlanItem>();
-        foreach (var plan in ConversionPlanner.PlanFolders(source, dest, mode, keepRootFolder))
+        var plans = ConversionPlanner.PlanFolders(source, dest, mode, keepRootFolder).ToList();
+        var items = new PlanItem?[plans.Count];
+        int done = 0;
+        progress?.Report((0, plans.Count, ""));
+        using var gate = new SemaphoreSlim(4);
+        await Task.WhenAll(plans.Select(async (plan, idx) =>
         {
-            ct.ThrowIfCancellationRequested();
-            var (code, output, err) = await RunProcessAsync(_ffprobe, FfmpegArgs.Probe(plan.Video), ct);
-            VideoSize? size = null;
-            string? error = null;
-            if (code != 0) error = $"ffprobe failed: {err.Trim()}";
-            else
-            {
-                try { size = VideoLayoutCalculator.ParseProbe(output); }
-                catch (Exception e) when (e is System.Text.Json.JsonException or KeyNotFoundException) { error = "unreadable ffprobe output"; }
-                if (size is null && error is null) error = "no video stream";
-            }
-            VideoSize? existing = null;
-            string mp4 = ConversionPlanner.Mp4Path(plan);
-            if (size is not null && File.Exists(mp4))
-            {
-                var (c2, out2, _) = await RunProcessAsync(_ffprobe, FfmpegArgs.Probe(mp4), ct);
-                if (c2 == 0) { try { existing = VideoLayoutCalculator.ParseProbe(out2); } catch (Exception e) when (e is System.Text.Json.JsonException or KeyNotFoundException) { } }
-            }
-            int? srcKbps = null;
-            if (size is not null)
-            {
-                var (c3, out3, _) = await RunProcessAsync(_ffprobe, FfmpegArgs.ProbeBitrate(plan.Video), ct);
-                if (c3 == 0) srcKbps = VideoLayoutCalculator.ParseBitrateKbps(out3);
-            }
-            var jobs = size is { } s
-                ? ConversionPlanner.BuildJobs(plan, s, o, File.Exists, existing, srcKbps)
-                : new FolderJobs(Array.Empty<ConvertJob>(), Array.Empty<SkippedOutput>());
-            items.Add(new PlanItem(plan, size, jobs, error, existing, srcKbps));
-        }
-        return items;
+            await gate.WaitAsync(ct);
+            try { items[idx] = await ProbeOneAsync(plan, o, ct); }
+            finally { gate.Release(); }
+            progress?.Report((Interlocked.Increment(ref done), plans.Count, Path.GetFileName(plan.SourceFolder)));
+        }));
+        return items!;
     }
 
+    private async Task<PlanItem> ProbeOneAsync(FolderPlan plan, ConvertOptions o, CancellationToken ct)
+    {
+        var (code, output, err) = await RunProcessAsync(_ffprobe, FfmpegArgs.Probe(plan.Video), ct);
+        VideoSize? size = null;
+        string? error = null;
+        if (code != 0) error = $"ffprobe failed: {err.Trim()}";
+        else
+        {
+            try { size = VideoLayoutCalculator.ParseProbe(output); }
+            catch (Exception e) when (e is System.Text.Json.JsonException or KeyNotFoundException) { error = "unreadable ffprobe output"; }
+            if (size is null && error is null) error = "no video stream";
+        }
+        int? srcKbps = size is not null ? VideoLayoutCalculator.ParseBitrateKbps(output) : null;
+        VideoSize? existing = null;
+        string mp4 = ConversionPlanner.Mp4Path(plan);
+        if (size is not null && File.Exists(mp4))
+        {
+            var (c2, out2, _) = await RunProcessAsync(_ffprobe, FfmpegArgs.Probe(mp4), ct);
+            if (c2 == 0) { try { existing = VideoLayoutCalculator.ParseProbe(out2); } catch (Exception e) when (e is System.Text.Json.JsonException or KeyNotFoundException) { } }
+        }
+        var jobs = size is { } s
+            ? ConversionPlanner.BuildJobs(plan, s, o, File.Exists, existing, srcKbps)
+            : new FolderJobs(Array.Empty<ConvertJob>(), Array.Empty<SkippedOutput>());
+        return new PlanItem(plan, size, jobs, error, existing, srcKbps);
+    }
     /// <summary>Rebuilds the jobs of an analysed folder for new options without probing again (paths/names stay as analysed).</summary>
     public static PlanItem Replan(PlanItem item, ConvertOptions o) =>
         item.Size is { } s && item.Error is null

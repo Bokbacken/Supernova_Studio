@@ -10,15 +10,10 @@ public static class FfmpegArgs
 {
     private static string I(int v) => v.ToString(CultureInfo.InvariantCulture);
 
-    public static IReadOnlyList<string> ProbeBitrate(string videoPath) => new[]
-    {
-        "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=bit_rate:format=bit_rate", "-of", "json", videoPath,
-    };
-
     public static IReadOnlyList<string> Probe(string videoPath) => new[]
     {
         "-v", "error", "-select_streams", "v:0",
-        "-show_entries", "stream=width,height,sample_aspect_ratio:stream_side_data=rotation",
+        "-show_entries", "stream=width,height,sample_aspect_ratio,bit_rate:stream_side_data=rotation:format=bit_rate",
         "-of", "json", videoPath,
     };
 

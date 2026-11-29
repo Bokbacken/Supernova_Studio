@@ -96,7 +96,7 @@ public class ConvertTests : IDisposable
     }
 
     [Fact]
-    public void ProbeArgs() => Assert.Equal("stream=width,height,sample_aspect_ratio:stream_side_data=rotation", FfmpegArgs.Probe("x")[5]);
+    public void ProbeArgs() => Assert.Equal("stream=width,height,sample_aspect_ratio,bit_rate:stream_side_data=rotation:format=bit_rate", FfmpegArgs.Probe("x")[5]);
 
     private string Touch(params string[] parts)
     {
