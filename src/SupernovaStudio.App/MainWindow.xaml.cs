@@ -26,9 +26,9 @@ public partial class MainWindow : Window
         InitializeComponent();
         Editor.FfmpegDirProvider = () => FfmpegBox.Text.Trim();
         LoadSettings();
-        _settings = new ConvertSettingsWindow { Owner = this };
+        _settings = new ConvertSettingsWindow();
         RefreshSummary();
-        Closing += (_, _) => { SaveSettings(); _settings.AllowClose = true; _settings.Close(); };
+        Closing += (_, _) => { SaveSettings(); _settings.AllowClose = true; _settings.Owner = null; _settings.Close(); };
     }
 
     private static async Task<bool> DirExistsAsync(string path, int ms = 1500)
@@ -92,6 +92,7 @@ public partial class MainWindow : Window
 
     private void OpenSettings(object s, RoutedEventArgs e)
     {
+        _settings.Owner = this;
         _settings.ShowDialog();
         RefreshSummary();
         SaveSettings();
