@@ -84,3 +84,4 @@ Valet NoUpscale (avstängt i Core som standard = skriptets beteende, förkryssat
 ## Nytt i 0.17
 - Sortering/filter/markering ovanför listan; loggen heter *Status och meddelande*.
 - Uppdateringskoll vid start och knappen *Sök uppdatering* i Om-rutan (bara i installerad version, via GitHub Releases).
+- *Platta ut undermappar*: alla låtmappar hamnar direkt på målet. Rutan för källmappens namn heter nu *Lägg källmappens namn överst på målet*.

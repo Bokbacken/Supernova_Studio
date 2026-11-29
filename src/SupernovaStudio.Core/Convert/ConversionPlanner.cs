@@ -31,7 +31,7 @@ public static class ConversionPlanner
     /// by name in a folder wins. The root folder is written to Dest\&lt;root name&gt;, sub folders to
     /// Dest\&lt;path relative to the root&gt; (script behaviour); for a single file, relative to the file's grandparent.
     /// </summary>
-    public static IReadOnlyList<FolderPlan>     PlanFolders(string source, string dest, FatNameMode nameMode = FatNameMode.Ascii, bool keepRootFolder = false)
+    public static IReadOnlyList<FolderPlan>     PlanFolders(string source, string dest, FatNameMode nameMode = FatNameMode.Ascii, bool keepRootFolder = false, bool flatten = false)
     {
             var names = new NameAllocator();
         string root = Path.GetFullPath(source).TrimEnd('\\', '/');
@@ -64,6 +64,11 @@ public static class ConversionPlanner
             string relative = !isFile && keepRootFolder ? Path.Combine(Path.GetFileName(root), folder.Substring(root.Length).TrimStart('\\', '/')) : string.Equals(folder, root, StringComparison.OrdinalIgnoreCase)
                 ? Path.GetFileName(folder)
                 : folder.Substring(basePath.Length).TrimStart('\\', '/');
+            if (flatten && !isFile)
+            {
+                string leaf = Path.GetFileName(folder);
+                relative = keepRootFolder && !string.Equals(folder, root, StringComparison.OrdinalIgnoreCase) ? Path.Combine(Path.GetFileName(root), leaf) : leaf;
+            }
             string outDir = dest;
             foreach (string segment in relative.Split(new[] { '\\', '/' }, StringSplitOptions.RemoveEmptyEntries))
                 outDir = Path.Combine(outDir, names.Allocate(outDir, segment, FatName.SanitizeFolder(segment, nameMode), isFile: false));

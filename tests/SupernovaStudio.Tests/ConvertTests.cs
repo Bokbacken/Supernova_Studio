@@ -132,6 +132,19 @@ public class ConvertTests : IDisposable
     }
 
     [Fact]
+    public void FlattenPutsNestedSongFoldersDirectlyOnDest()
+    {
+        Touch("Src", "Singstar", "Atomic Kitten - X", "v.mp4");
+        Touch("Src", "Singstar", "Other", "Deep", "w.mp4");
+        string dest = Path.Combine(_tmp, "out");
+        var flat = ConversionPlanner.PlanFolders(Path.Combine(_tmp, "Src"), dest, flatten: true);
+        Assert.Contains(flat, p => p.OutDir == Path.Combine(dest, "Atomic Kitten - X"));
+        Assert.Contains(flat, p => p.OutDir == Path.Combine(dest, "Deep"));
+        var rooted = ConversionPlanner.PlanFolders(Path.Combine(_tmp, "Src"), dest, keepRootFolder: true, flatten: true);
+        Assert.Contains(rooted, p => p.OutDir == Path.Combine(dest, "Src", "Atomic Kitten - X"));
+    }
+
+    [Fact]
     public void SingleFileUsesParentFolderName()
     {
         string v = Touch("Songs", "A - One", "v.mp4");

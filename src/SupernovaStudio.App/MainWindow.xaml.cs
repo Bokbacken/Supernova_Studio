@@ -74,7 +74,7 @@ public partial class MainWindow : Window
         { ("Source", SourceBox), ("Dest", DestBox), ("Ffmpeg", FfmpegBox) };
 
     private System.Windows.Controls.CheckBox[] Checks => new[]
-        { WebBox, KeepRootBox };
+        { WebBox, KeepRootBox, FlattenBox };
     private System.Windows.Controls.ComboBox[] Combos => new[] { NameModeBox };
 
     private void LoadSettings()
@@ -162,7 +162,7 @@ public partial class MainWindow : Window
         StatusText.Text = "Analyserar…";
         try
         {
-            _items = await _runner.PrepareAsync(src, dest, _options, mode, _cts.Token, KeepRootBox.IsChecked == true,
+            _items = await _runner.PrepareAsync(src, dest, _options, mode, _cts.Token, KeepRootBox.IsChecked == true, FlattenBox.IsChecked == true,
                 new Progress<(int Done, int Total, string Name)>(p =>
                 {
                     Bar.Maximum = Math.Max(1, p.Total);

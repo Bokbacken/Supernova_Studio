@@ -42,9 +42,9 @@ public sealed class ConversionRunner
 
     public ConversionRunner(string ffmpeg, string ffprobe) { _ffmpeg = ffmpeg; _ffprobe = ffprobe; }
 
-    public async Task<IReadOnlyList<PlanItem>> PrepareAsync(string source, string dest, ConvertOptions o, FatNameMode mode, CancellationToken ct, bool keepRootFolder = false, IProgress<(int Done, int Total, string Name)>? progress = null)
+    public async Task<IReadOnlyList<PlanItem>> PrepareAsync(string source, string dest, ConvertOptions o, FatNameMode mode, CancellationToken ct, bool keepRootFolder = false, bool flatten = false, IProgress<(int Done, int Total, string Name)>? progress = null)
     {
-        var plans = ConversionPlanner.PlanFolders(source, dest, mode, keepRootFolder).ToList();
+        var plans = ConversionPlanner.PlanFolders(source, dest, mode, keepRootFolder, flatten).ToList();
         var items = new PlanItem?[plans.Count];
         int done = 0;
         progress?.Report((0, plans.Count, ""));

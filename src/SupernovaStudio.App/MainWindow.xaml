@@ -50,8 +50,10 @@
                 <ComboBoxItem Content="ASCII (säkrast)"/>
                 <ComboBoxItem Content="Unicode (behåll åäö)"/>
             </ComboBox>
-            <CheckBox x:Name="KeepRootBox" Content="Behåll källmappens namn som toppmapp"
-                      ToolTip="Av: Mål\Undermapp (mappar under källan behåller sin struktur). På: Mål\Källmapp\Undermapp. Väljer du en överordnad mapp som innehåller t.ex. Singstar hamnar Singstar alltid under målet."/>
+            <CheckBox x:Name="FlattenBox" Content="Platta ut undermappar"
+                      ToolTip="På: alla låtmappar hamnar direkt på målet (Källa\Singstar\Låt blir Mål\Låt). Lika namn får suffix. Av: mappstrukturen behålls."/>
+            <CheckBox x:Name="KeepRootBox" Content="Lägg källmappens namn överst på målet"
+                      ToolTip="På: Mål\Källmapp\... Av: källmappens namn läggs inte till."/>
             <Button Content="Kvalitet och optimering…" Click="OpenSettings"/>
             <Button Content="Om…" Click="OpenAbout"/>
             <Button x:Name="AnalyzeBtn" Content="Analysera" Click="Analyze"/>
