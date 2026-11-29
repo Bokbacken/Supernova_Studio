@@ -20,6 +20,8 @@ public sealed record ConvertOptions
     public int Quality { get; init; } = 10;
     public int AudioKbps { get; init; } = 160;
     public int Jobs { get; init; } = 2;
+    /// <summary>Small AVI audio for the device (mono, 32 kHz, 64k) instead of stereo 44.1 kHz AudioKbps. Off = script behaviour.</summary>
+    public bool AviLightAudio { get; init; }
     /// <summary>Fit keeps the whole picture with black bars, Fill crops to cover the area, Stretch ignores aspect.</summary>
     public AviAspectMode AviAspect { get; init; } = AviAspectMode.Fit;
     public WebAspectMode WebAspect { get; init; } = WebAspectMode.Keep;

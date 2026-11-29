@@ -58,6 +58,7 @@
             </ComboBox>
             <CheckBox x:Name="QsvBox" Content="MP4 med Intel QSV" IsChecked="True" ToolTip="Kodar webb-MP4 på Intel-grafik (h264_qsv), ofta snabbare. Faller tillbaka på x264 om det misslyckas." Margin="0,0,12,0"/>
             <CheckBox x:Name="HwBox" Content="Hårdvaruavkodning" IsChecked="True" ToolTip="Låter grafikkretsen avkoda källvideon (ffmpeg -hwaccel auto). Faller tillbaka på processorn om det misslyckas." Margin="0,0,12,0"/>
+            <CheckBox x:Name="AviLightBox" Content="Lätt AVI-ljud" ToolTip="AVI-ljudet blir mono, 32 kHz, 64 kbit/s (enheten spelar mono 22 kHz). Av = stereo 44,1 kHz som skriptet. Ej provat på enheten."/>
             <CheckBox x:Name="NoUpscaleBox" Content="Skala inte upp" IsChecked="True" ToolTip="Små videor förstoras inte (AVI behåller källans storlek, MP4 får bara kanter/beskärning)."/>
             <CheckBox x:Name="Mp4OnlyBox" Content="Bara MP4"/>
             <CheckBox x:Name="RepairBox" Content="Reparera uppskalade MP4" ToolTip="Jämför befintliga MP4 med originalet och gör om de som är större än 'Skala inte upp' ger. Kör bara MP4 och slår på Skala inte upp."/>

@@ -54,7 +54,7 @@ public partial class MainWindow : Window
         { ("Source", SourceBox), ("Dest", DestBox), ("Ffmpeg", FfmpegBox) };
 
     private System.Windows.Controls.CheckBox[] Checks => new[]
-        { WebBox, QsvBox, HwBox, NoUpscaleBox, Mp4OnlyBox, RepairBox, KeepRootBox, ForceBox };
+        { WebBox, QsvBox, HwBox, AviLightBox, NoUpscaleBox, Mp4OnlyBox, RepairBox, KeepRootBox, ForceBox };
     private System.Windows.Controls.ComboBox[] Combos => new[] { AviAspectBox, WebAspectBox, NameModeBox };
 
     private void LoadSettings()
@@ -120,6 +120,7 @@ public partial class MainWindow : Window
             WebMp4 = WebBox.IsChecked == true,
             Mp4Only = Mp4OnlyBox.IsChecked == true || RepairBox.IsChecked == true,
             RepairUpscaled = RepairBox.IsChecked == true,
+            AviLightAudio = AviLightBox.IsChecked == true,
             NoUpscale = NoUpscaleBox.IsChecked == true || RepairBox.IsChecked == true,
             HwDecode = HwBox.IsChecked == true,
             Mp4Qsv = QsvBox.IsChecked == true,

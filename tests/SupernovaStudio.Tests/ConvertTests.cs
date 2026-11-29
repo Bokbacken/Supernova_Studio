@@ -77,6 +77,14 @@ public class ConvertTests : IDisposable
     }
 
     [Fact]
+    public void LightAviAudioIsMono32k()
+    {
+        var l = new VideoLayout(800, 416, 800, 416);
+        var a = FfmpegArgs.Avi("in.mkv", "out.avi", l, new ConvertOptions { AviLightAudio = true }).ToList();
+        Assert.Equal(new[] { "-b:a", "64k", "-ar", "32000", "-ac", "1" }, a.Skip(a.IndexOf("-b:a")).Take(6));
+    }
+
+    [Fact]
     public void ProbeArgs() => Assert.Equal("stream=width,height,sample_aspect_ratio:stream_side_data=rotation", FfmpegArgs.Probe("x")[5]);
 
     private string Touch(params string[] parts)

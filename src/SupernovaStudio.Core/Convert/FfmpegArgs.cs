@@ -37,7 +37,7 @@ public static class FfmpegArgs
     public static IReadOnlyList<string> Avi(string input, string output, VideoLayout layout, ConvertOptions o, AviAspectMode? mode = null) => WithHw(o, new[]
     {
         "-y", "-v", "error", "-i", input, "-vf", AviFilter(layout, mode ?? o.AviAspect), "-r", I(o.Fps), "-c:v", "mjpeg", "-pix_fmt", "yuvj420p",
-        "-q:v", I(o.Quality), "-c:a", "libmp3lame", "-b:a", $"{I(o.AudioKbps)}k", "-ar", "44100", "-ac", "2", output,
+        "-q:v", I(o.Quality), "-c:a", "libmp3lame", "-b:a", o.AviLightAudio ? "64k" : $"{I(o.AudioKbps)}k", "-ar", o.AviLightAudio ? "32000" : "44100", "-ac", o.AviLightAudio ? "1" : "2", output,
     });
 
     /// <summary>Height capped without upscaling, width from the display aspect ratio, both even (the backslash is ffmpeg filter escaping).</summary>
