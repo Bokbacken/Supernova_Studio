@@ -30,7 +30,7 @@ public static class FfmpegLocator
     }
 }
 
-public sealed record PlanItem(FolderPlan Plan, VideoSize? Size, FolderJobs Jobs, string? Error, VideoSize? ExistingMp4 = null, int? SourceKbps = null);
+public sealed record PlanItem(FolderPlan Plan, VideoSize? Size, FolderJobs Jobs, string? Error, VideoSize? ExistingMp4 = null, int? SourceKbps = null, SongMeta? Meta = null);
 
 public sealed record RunProgress(int Done, int Total, string Message, bool IsError = false);
 
@@ -82,7 +82,7 @@ public sealed class ConversionRunner
         var jobs = size is { } s
             ? ConversionPlanner.BuildJobs(plan, s, o, File.Exists, existing, srcKbps)
             : new FolderJobs(Array.Empty<ConvertJob>(), Array.Empty<SkippedOutput>());
-        return new PlanItem(plan, size, jobs, error, existing, srcKbps);
+        return new PlanItem(plan, size, jobs, error, existing, srcKbps, SongMeta.ReadFolder(plan.SourceFolder));
     }
     /// <summary>Rebuilds the jobs of an analysed folder for new options without probing again (paths/names stay as analysed).</summary>
     public static PlanItem Replan(PlanItem item, ConvertOptions o) =>

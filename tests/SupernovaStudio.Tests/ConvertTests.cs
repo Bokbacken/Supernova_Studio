@@ -96,6 +96,13 @@ public class ConvertTests : IDisposable
     }
 
     [Fact]
+    public void SongMetaReadsHeader()
+    {
+        var m = SupernovaStudio.Core.Usdx.SongMeta.ParseHeader(new[] { "#artist:Weird Al", "#TITLE:Bohemian Polka", "#GENRE:Comedy, Parody", "#YEAR:1993", "#BPM:598" });
+        Assert.Equal(new("Weird Al", "Bohemian Polka", "Comedy, Parody", "1993"), m);
+    }
+
+    [Fact]
     public void ProbeArgs() => Assert.Equal("stream=width,height,sample_aspect_ratio,bit_rate:stream_side_data=rotation:format=bit_rate", FfmpegArgs.Probe("x")[5]);
 
     private string Touch(params string[] parts)

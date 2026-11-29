@@ -66,15 +66,41 @@
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
             <ListBox x:Name="FolderList">
+                <ListBox.GroupStyle>
+                    <GroupStyle>
+                        <GroupStyle.HeaderTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal" Background="#EEE">
+                                    <TextBlock Text="{Binding Name}" FontWeight="Bold" Margin="4,2,10,2"/>
+                                    <TextBlock Text="{Binding ItemCount, StringFormat=({0})}" Margin="0,2,10,2" Foreground="Gray"/>
+                                    <Button Content="Markera" Tag="{Binding Name}" Click="GroupAll" Padding="6,0" Margin="0,1,4,1"/>
+                                    <Button Content="Avmarkera" Tag="{Binding Name}" Click="GroupNone" Padding="6,0" Margin="0,1"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </GroupStyle.HeaderTemplate>
+                    </GroupStyle>
+                </ListBox.GroupStyle>
                 <ListBox.ItemTemplate>
                     <DataTemplate>
-                        <CheckBox IsChecked="{Binding IsChecked}" Content="{Binding Text}"/>
+                        <CheckBox IsChecked="{Binding IsChecked}" Content="{Binding Text}" Click="ItemClick"/>
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>
             <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,4">
-                <Button Content="Markera alla" Click="SelectAll" Padding="10,2" Margin="0,0,6,0"/>
-                <Button Content="Avmarkera alla" Click="SelectNone" Padding="10,2"/>
+                <TextBlock Text="Sortera:" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                <ComboBox x:Name="SortBox" SelectedIndex="0" MinWidth="170" Margin="0,0,10,0" SelectionChanged="SortChanged">
+                    <ComboBoxItem Content="Katalogstruktur"/>
+                    <ComboBoxItem Content="Filnamn A–Ö (alla)"/>
+                    <ComboBoxItem Content="Artist"/>
+                    <ComboBoxItem Content="Titel"/>
+                    <ComboBoxItem Content="Genre"/>
+                    <ComboBoxItem Content="År"/>
+                </ComboBox>
+                <TextBlock Text="Filter:" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                <TextBox x:Name="FilterBox" Width="160" Margin="0,0,10,0" TextChanged="FilterChanged" ToolTip="Söker i artist, titel, genre, år och sökväg."/>
+                <Button Content="Markera synliga" Click="SelectAll" Padding="10,2" Margin="0,0,6,0"/>
+                <Button Content="Avmarkera synliga" Click="SelectNone" Padding="10,2" Margin="0,0,10,0"/>
+                <TextBlock x:Name="SelCount" VerticalAlignment="Center" Foreground="Gray"/>
             </StackPanel>
             <TextBox Grid.Row="2" x:Name="LogBox" FontFamily="Consolas" IsReadOnly="True" IsReadOnlyCaretVisible="True" TextWrapping="NoWrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
         </Grid>

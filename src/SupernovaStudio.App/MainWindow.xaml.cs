@@ -11,6 +11,16 @@ public sealed class FolderChoice
     public bool IsChecked { get; set; } = true;
     public string Text { get; init; } = "";
     public required PlanItem Item { get; init; }
+    public string Rel { get; init; } = "";
+    public string Group1 => Rel.Contains('\\') ? Rel.Substring(0, Rel.IndexOf('\\')) : "(rot)";
+    public string Artist => Item.Meta?.Artist ?? "";
+    public string Title => Item.Meta?.Title ?? "";
+    public string Genre => string.IsNullOrWhiteSpace(Item.Meta?.Genre) ? "(saknas)" : Item.Meta!.Genre;
+    public string Year => string.IsNullOrWhiteSpace(Item.Meta?.Year) ? "(saknas)" : Item.Meta!.Year;
+    public string FirstLetter => (Artist.Length > 0 ? char.ToUpperInvariant(Artist[0]).ToString() : "?");
+    public string TitleLetter => (Title.Length > 0 ? char.ToUpperInvariant(Title[0]).ToString() : "?");
+    public string Sortname => System.IO.Path.GetFileName(Item.Plan.SourceFolder);
+    public bool Matches(string f) => f.Length == 0 || $"{Artist} {Title} {Genre} {Year} {Rel}".Contains(f, StringComparison.CurrentCultureIgnoreCase);
 }
 
 public partial class MainWindow : Window
@@ -20,6 +30,8 @@ public partial class MainWindow : Window
     private ConvertOptions _options = new();
     private CancellationTokenSource? _cts;
     private ConvertSettingsWindow _settings = null!;
+    private List<FolderChoice> _choices = new();
+    private System.Windows.Data.ListCollectionView? _view;
 
     public MainWindow()
     {
@@ -147,8 +159,14 @@ public partial class MainWindow : Window
                     StatusText.Text = $"Analyserar {p.Done}/{p.Total}  {p.Name}";
                 }));
             Bar.Value = 0;
-            FolderList.ItemsSource = _items.Where(i => i.Error is null)
-                .Select(i => new FolderChoice { Item = i, Text = $"{Path.GetFileName(i.Plan.SourceFolder)}  ->  {i.Plan.OutDir}" }).ToList();
+            _choices = _items.Where(i => i.Error is null).Select(i =>
+            {
+                string rel = Path.GetRelativePath(src, i.Plan.SourceFolder);
+                if (rel == ".") rel = Path.GetFileName(src.TrimEnd('\\', '/'));
+                string who = i.Meta is { Artist.Length: > 0 } m ? $"{m.Artist} – {m.Title}" + (m.Genre.Length + m.Year.Length > 0 ? $"  [{m.Genre}{(m.Genre.Length > 0 && m.Year.Length > 0 ? ", " : "")}{m.Year}]" : "") : "";
+                return new FolderChoice { Item = i, Rel = rel, Text = who.Length > 0 ? $"{who}   ({rel})" : $"{rel}  ->  {i.Plan.OutDir}" };
+            }).ToList();
+            ApplyView();
             int jobs = 0;
             foreach (var it in _items)
             {
@@ -185,7 +203,7 @@ public partial class MainWindow : Window
         });
         try
         {
-            var chosen = (FolderList.ItemsSource as IEnumerable<FolderChoice> ?? []).Where(c => c.IsChecked).Select(c => c.Item).ToList();
+            var chosen = _choices.Where(c => c.IsChecked).Select(c => c.Item).ToList();
             if (chosen.Count == 0) { StatusText.Text = "Inga mappar valda"; return; }
             _options = _settings.Build(WebBox.IsChecked == true);
             chosen = chosen.Select(i => ConversionRunner.Replan(i, _options)).ToList();
@@ -202,14 +220,58 @@ public partial class MainWindow : Window
         finally { SetBusy(false); }
     }
 
-    private void SetAll(bool v)
+    private void ApplyView()
     {
-        foreach (var c in FolderList.ItemsSource as IEnumerable<FolderChoice> ?? []) c.IsChecked = v;
-        FolderList.Items.Refresh();
+        if (_choices is null || SortBox is null || FilterBox is null || SelCount is null) return;
+        var v = new System.Windows.Data.ListCollectionView(_choices);
+        string? group = null;
+        var sort = new List<(string, System.ComponentModel.ListSortDirection)>();
+        const System.ComponentModel.ListSortDirection A = System.ComponentModel.ListSortDirection.Ascending;
+        switch (SortBox.SelectedIndex)
+        {
+            case 0: group = nameof(FolderChoice.Group1); sort.Add((nameof(FolderChoice.Rel), A)); break;
+            case 1: sort.Add((nameof(FolderChoice.Sortname), A)); break;
+            case 2: group = nameof(FolderChoice.FirstLetter); sort.Add((nameof(FolderChoice.Artist), A)); sort.Add((nameof(FolderChoice.Title), A)); break;
+            case 3: group = nameof(FolderChoice.TitleLetter); sort.Add((nameof(FolderChoice.Title), A)); sort.Add((nameof(FolderChoice.Artist), A)); break;
+            case 4: group = nameof(FolderChoice.Genre); sort.Add((nameof(FolderChoice.Genre), A)); sort.Add((nameof(FolderChoice.Artist), A)); sort.Add((nameof(FolderChoice.Title), A)); break;
+            case 5: group = nameof(FolderChoice.Year); sort.Add((nameof(FolderChoice.Year), A)); sort.Add((nameof(FolderChoice.Artist), A)); sort.Add((nameof(FolderChoice.Title), A)); break;
+        }
+        if (group is not null) v.GroupDescriptions.Add(new System.Windows.Data.PropertyGroupDescription(group));
+        foreach (var (p, d) in sort) v.SortDescriptions.Add(new System.ComponentModel.SortDescription(p, d));
+        string f = FilterBox.Text.Trim();
+        v.Filter = o => o is FolderChoice c && c.Matches(f);
+        _view = v;
+        FolderList.ItemsSource = v;
+        UpdateSelCount();
     }
 
+    private void UpdateSelCount() => SelCount.Text = _choices.Count == 0 ? "" : $"{_choices.Count(c => c.IsChecked)} av {_choices.Count} valda";
+
+    private void ItemClick(object s, RoutedEventArgs e) => UpdateSelCount();
+    private void SortChanged(object s, System.Windows.Controls.SelectionChangedEventArgs e) => ApplyView();
+    private void FilterChanged(object s, System.Windows.Controls.TextChangedEventArgs e) => ApplyView();
+
+    private IEnumerable<FolderChoice> Visible => _view is null ? [] : _view.Cast<FolderChoice>();
+
+    private void SetAll(bool v)
+    {
+        foreach (var c in Visible) c.IsChecked = v;
+        FolderList.Items.Refresh();
+        UpdateSelCount();
+    }
+
+    private void SetGroup(object sender, bool v)
+    {
+        string name = (string)((System.Windows.Controls.Button)sender).Tag;
+        foreach (var g in _view?.Groups?.OfType<System.Windows.Data.CollectionViewGroup>() ?? [])
+            if (Equals(g.Name, name)) foreach (var c in g.Items.OfType<FolderChoice>()) c.IsChecked = v;
+        FolderList.Items.Refresh();
+        UpdateSelCount();
+    }
+
+    private void GroupAll(object s, RoutedEventArgs e) => SetGroup(s, true);
+    private void GroupNone(object s, RoutedEventArgs e) => SetGroup(s, false);
     private void SelectAll(object s, RoutedEventArgs e) => SetAll(true);
     private void SelectNone(object s, RoutedEventArgs e) => SetAll(false);
-
     private void Cancel(object s, RoutedEventArgs e) => _cts?.Cancel();
 }
