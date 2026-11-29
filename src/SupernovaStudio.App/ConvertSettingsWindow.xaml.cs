@@ -19,8 +19,8 @@ public partial class ConvertSettingsWindow : Window
 
     public bool AllowClose { get; set; }
 
-    private CheckBox[] Checks => new[] { QsvBox, HwBox, AviLightBox, NoUpscaleBox, Mp4OnlyBox, RepairBox, ForceBox };
-    private ComboBox[] Combos => new[] { AviAspectBox, WebAspectBox, WebKbpsBox, AviQBox, AviFpsBox };
+    private CheckBox[] Checks => new[] { QsvBox, HwBox, AviLightBox, NoUpscaleBox, Mp4OnlyBox, RepairBox, SleepBox, ForceBox };
+    private ComboBox[] Combos => new[] { AviAspectBox, WebAspectBox, WebKbpsBox, AviQBox, AviFpsBox, JobsBox };
 
     private void OnClosing(object? sender, CancelEventArgs e)
     {
@@ -53,12 +53,15 @@ public partial class ConvertSettingsWindow : Window
         WebKbps = Num(WebKbpsBox),
         Quality = Num(AviQBox),
         Fps = Num(AviFpsBox),
+        Jobs = Num(JobsBox),
         NoUpscale = NoUpscaleBox.IsChecked == true || RepairBox.IsChecked == true,
         HwDecode = HwBox.IsChecked == true,
         Mp4Qsv = QsvBox.IsChecked == true,
         Force = ForceBox.IsChecked == true,
     };
 
+    public bool PreventSleep => SleepBox.IsChecked == true;
+
     public string Summary =>
-        $"AVI q{Num(AviQBox)} {Num(AviFpsBox)} fps{(AviLightBox.IsChecked == true ? " lätt ljud" : "")} · MP4 {Num(WebKbpsBox)} kbit/s{(QsvBox.IsChecked == true ? " QSV" : "")}{(ForceBox.IsChecked == true ? " · skriv över" : "")}";
+        $"AVI q{Num(AviQBox)} {Num(AviFpsBox)} fps{(AviLightBox.IsChecked == true ? " lätt ljud" : "")} · MP4 {Num(WebKbpsBox)} kbit/s{(QsvBox.IsChecked == true ? " QSV" : "")} · {Num(JobsBox)} jobb{(ForceBox.IsChecked == true ? " · skriv över" : "")}";
 }

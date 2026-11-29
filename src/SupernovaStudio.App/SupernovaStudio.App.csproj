@@ -1,8 +1,13 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
     <ProjectReference Include="..\SupernovaStudio.Core\SupernovaStudio.Core.csproj" />
     <ProjectReference Include="..\SupernovaStudio.Audio\SupernovaStudio.Audio.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\icon.png" />
+    <Resource Include="Assets\icon.ico" />
   </ItemGroup>
 
   <ItemGroup>
@@ -17,6 +22,7 @@
     <UseWPF>true</UseWPF>
     <StartupObject>SupernovaStudio.App.Program</StartupObject>
     <AssemblyName>SupernovaStudio</AssemblyName>
+    <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
   </PropertyGroup>
 
 </Project>

@@ -55,10 +55,17 @@
 
         <GroupBox Header="Allmänt">
             <StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Style="{StaticResource Lbl}" Text="Samtidiga jobb"/>
+                    <ComboBox x:Name="JobsBox" SelectedIndex="1" MinWidth="80" ToolTip="Antal ffmpeg-körningar samtidigt. x264 använder redan alla kärnor; AVI (MJPEG) tjänar mest på flera. Prova dig fram.">
+                        <ComboBoxItem Content="1"/><ComboBoxItem Content="2"/><ComboBoxItem Content="3"/><ComboBoxItem Content="4"/><ComboBoxItem Content="5"/><ComboBoxItem Content="6"/>
+                    </ComboBox>
+                </StackPanel>
                 <CheckBox x:Name="HwBox" Content="Hårdvaruavkodning av källan" IsChecked="True" ToolTip="ffmpeg -hwaccel auto. Faller tillbaka på processorn om det misslyckas."/>
                 <CheckBox x:Name="NoUpscaleBox" Content="Skala inte upp" IsChecked="True" ToolTip="Små videor förstoras inte (AVI behåller källans storlek, MP4 får bara kanter/beskärning)."/>
                 <CheckBox x:Name="Mp4OnlyBox" Content="Bara MP4"/>
                 <CheckBox x:Name="RepairBox" Content="Reparera uppskalade MP4" ToolTip="Gör om befintliga MP4 som är större än 'Skala inte upp' ger. Kör bara MP4 och slår på Skala inte upp."/>
+                <CheckBox x:Name="SleepBox" Content="Förhindra viloläge under körning" IsChecked="True" ToolTip="Datorn somnar inte medan analys eller konvertering pågår."/>
                 <CheckBox x:Name="ForceBox" Content="Skriv över befintliga"/>
             </StackPanel>
         </GroupBox>

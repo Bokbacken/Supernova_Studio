@@ -76,3 +76,7 @@ Som skriptet: rotmappen hamnar i Mål\<rotnamn>, undermappar direkt i Mål\<rela
 
 ## Skala inte upp
 Valet NoUpscale (avstängt i Core som standard = skriptets beteende, förkryssat i appen) förstorar aldrig små videor: AVI behåller källans storlek (16-justerad canvas), Fill/Stretch faller tillbaka på Fit om de skulle förstora, och Pad/Crop 16:9 för MP4 lägger bara på kanter eller beskär och skalar bara ner. Avviker från skriptet; föreslås som tillägg i firmware-repots plan.
+
+## Nytt i 0.16
+- Samtidiga jobb (1-6) och *Förhindra viloläge* i Kvalitet och optimering.
+- Programikon (supernova-stjärna) och Om-ruta (knappen *Om…*).

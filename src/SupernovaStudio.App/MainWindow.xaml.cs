@@ -100,6 +100,8 @@ public partial class MainWindow : Window
         st.Save();
     }
 
+    private void OpenAbout(object s, RoutedEventArgs e) => new AboutWindow { Owner = this }.ShowDialog();
+
     private void RefreshSummary() => SettingsSummary.Text = _settings.Summary;
 
     private void OpenSettings(object s, RoutedEventArgs e)
@@ -122,8 +124,12 @@ public partial class MainWindow : Window
         LogBox.ScrollToEnd();
     }
 
+    private SleepGuard? _sleep;
+
     private void SetBusy(bool busy)
     {
+        _sleep?.Dispose();
+        _sleep = busy && _settings.PreventSleep ? new SleepGuard() : null;
         AnalyzeBtn.IsEnabled = !busy;
         StartBtn.IsEnabled = !busy && _items is { Count: > 0 };
         CancelBtn.IsEnabled = busy;
