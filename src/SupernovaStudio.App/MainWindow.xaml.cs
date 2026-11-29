@@ -40,6 +40,11 @@ public partial class MainWindow : Window
         LoadSettings();
         _settings = new ConvertSettingsWindow();
         RefreshSummary();
+        Loaded += async (_, _) =>
+        {
+            string r = await UpdateService.CheckAsync(this, silent: true);
+            if (!r.StartsWith("Du har") && !r.StartsWith("Uppdatering fungerar")) AppendLog(r);
+        };
         Closing += (_, _) => { SaveSettings(); _settings.AllowClose = true; _settings.Owner = null; _settings.Close(); };
     }
 

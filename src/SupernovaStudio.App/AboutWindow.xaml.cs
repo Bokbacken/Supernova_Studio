@@ -19,6 +19,8 @@ public partial class AboutWindow : Window
                         "Konvertering med ffmpeg (installeras separat). Inget här är verifierat på enheten förrän du testat på hårdvaran.";
     }
 
+    private async void CheckUpdate(object sender, RoutedEventArgs e) => await UpdateService.CheckAsync(this, silent: false);
+
     private void OpenLink(object sender, RequestNavigateEventArgs e)
     {
         try { Process.Start(new ProcessStartInfo(e.Uri.AbsoluteUri) { UseShellExecute = true }); } catch (Exception) { }

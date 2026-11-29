@@ -51,7 +51,7 @@
                 <ComboBoxItem Content="Unicode (behåll åäö)"/>
             </ComboBox>
             <CheckBox x:Name="KeepRootBox" Content="Behåll källmappens namn som toppmapp"
-                      ToolTip="Av: undermappar hamnar direkt på målet. På: Mål\Källmapp\Undermapp."/>
+                      ToolTip="Av: Mål\Undermapp (mappar under källan behåller sin struktur). På: Mål\Källmapp\Undermapp. Väljer du en överordnad mapp som innehåller t.ex. Singstar hamnar Singstar alltid under målet."/>
             <Button Content="Kvalitet och optimering…" Click="OpenSettings"/>
             <Button Content="Om…" Click="OpenAbout"/>
             <Button x:Name="AnalyzeBtn" Content="Analysera" Click="Analyze"/>
@@ -62,11 +62,28 @@
 
         <Grid Grid.Row="2">
             <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
                 <RowDefinition Height="2*"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
-            <ListBox x:Name="FolderList">
+            <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,4">
+                <TextBlock Text="Sortera:" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                <ComboBox x:Name="SortBox" SelectedIndex="0" MinWidth="170" Margin="0,0,10,0" SelectionChanged="SortChanged">
+                    <ComboBoxItem Content="Katalogstruktur"/>
+                    <ComboBoxItem Content="Filnamn A–Ö (alla)"/>
+                    <ComboBoxItem Content="Artist"/>
+                    <ComboBoxItem Content="Titel"/>
+                    <ComboBoxItem Content="Genre"/>
+                    <ComboBoxItem Content="År"/>
+                </ComboBox>
+                <TextBlock Text="Filter:" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                <TextBox x:Name="FilterBox" Width="160" Margin="0,0,10,0" TextChanged="FilterChanged" ToolTip="Söker i artist, titel, genre, år och sökväg."/>
+                <Button Content="Markera synliga" Click="SelectAll" Padding="10,2" Margin="0,0,6,0"/>
+                <Button Content="Avmarkera synliga" Click="SelectNone" Padding="10,2" Margin="0,0,10,0"/>
+                <TextBlock x:Name="SelCount" VerticalAlignment="Center" Foreground="Gray"/>
+            </StackPanel>
+            <ListBox Grid.Row="1" x:Name="FolderList">
                 <ListBox.GroupStyle>
                     <GroupStyle>
                         <GroupStyle.HeaderTemplate>
@@ -87,23 +104,8 @@
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>
-            <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,4">
-                <TextBlock Text="Sortera:" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                <ComboBox x:Name="SortBox" SelectedIndex="0" MinWidth="170" Margin="0,0,10,0" SelectionChanged="SortChanged">
-                    <ComboBoxItem Content="Katalogstruktur"/>
-                    <ComboBoxItem Content="Filnamn A–Ö (alla)"/>
-                    <ComboBoxItem Content="Artist"/>
-                    <ComboBoxItem Content="Titel"/>
-                    <ComboBoxItem Content="Genre"/>
-                    <ComboBoxItem Content="År"/>
-                </ComboBox>
-                <TextBlock Text="Filter:" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                <TextBox x:Name="FilterBox" Width="160" Margin="0,0,10,0" TextChanged="FilterChanged" ToolTip="Söker i artist, titel, genre, år och sökväg."/>
-                <Button Content="Markera synliga" Click="SelectAll" Padding="10,2" Margin="0,0,6,0"/>
-                <Button Content="Avmarkera synliga" Click="SelectNone" Padding="10,2" Margin="0,0,10,0"/>
-                <TextBlock x:Name="SelCount" VerticalAlignment="Center" Foreground="Gray"/>
-            </StackPanel>
-            <TextBox Grid.Row="2" x:Name="LogBox" FontFamily="Consolas" IsReadOnly="True" IsReadOnlyCaretVisible="True" TextWrapping="NoWrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+            <TextBlock Grid.Row="2" Text="Status och meddelande" FontWeight="SemiBold" Margin="0,6,0,2"/>
+            <TextBox Grid.Row="3" x:Name="LogBox" FontFamily="Consolas" IsReadOnly="True" IsReadOnlyCaretVisible="True" TextWrapping="NoWrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
         </Grid>
 
         <Grid Grid.Row="3" Margin="0,8,0,0">
