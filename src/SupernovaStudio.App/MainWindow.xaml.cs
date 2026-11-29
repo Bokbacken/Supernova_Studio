@@ -19,13 +19,16 @@ public partial class MainWindow : Window
     private IReadOnlyList<PlanItem>? _items;
     private ConvertOptions _options = new();
     private CancellationTokenSource? _cts;
+    private ConvertSettingsWindow _settings = null!;
 
     public MainWindow()
     {
         InitializeComponent();
         Editor.FfmpegDirProvider = () => FfmpegBox.Text.Trim();
         LoadSettings();
-        Closing += (_, _) => SaveSettings();
+        _settings = new ConvertSettingsWindow { Owner = this };
+        RefreshSummary();
+        Closing += (_, _) => { SaveSettings(); _settings.AllowClose = true; _settings.Close(); };
     }
 
     private static async Task<bool> DirExistsAsync(string path, int ms = 1500)
@@ -54,8 +57,8 @@ public partial class MainWindow : Window
         { ("Source", SourceBox), ("Dest", DestBox), ("Ffmpeg", FfmpegBox) };
 
     private System.Windows.Controls.CheckBox[] Checks => new[]
-        { WebBox, QsvBox, HwBox, AviLightBox, NoUpscaleBox, Mp4OnlyBox, RepairBox, KeepRootBox, ForceBox };
-    private System.Windows.Controls.ComboBox[] Combos => new[] { AviAspectBox, WebAspectBox, NameModeBox, WebKbpsBox, AviQBox, AviFpsBox };
+        { WebBox, KeepRootBox };
+    private System.Windows.Controls.ComboBox[] Combos => new[] { NameModeBox };
 
     private void LoadSettings()
     {
@@ -81,7 +84,17 @@ public partial class MainWindow : Window
         }
         foreach (var c in Checks) st.Set("chk." + c.Name, c.IsChecked == true ? "1" : "0");
         foreach (var c in Combos) st.Set("cmb." + c.Name, c.SelectedIndex.ToString());
+        _settings?.Store();
         st.Save();
+    }
+
+    private void RefreshSummary() => SettingsSummary.Text = _settings.Summary;
+
+    private void OpenSettings(object s, RoutedEventArgs e)
+    {
+        _settings.ShowDialog();
+        RefreshSummary();
+        SaveSettings();
     }
 
     private void BrowseSource(object s, RoutedEventArgs e) => Browse(SourceBox);
@@ -113,22 +126,7 @@ public partial class MainWindow : Window
         var ff = FfmpegLocator.Find(FfmpegBox.Text.Trim());
         if (ff is null) { MessageBox.Show("Hittar inte ffmpeg/ffprobe. Ange mapp eller lägg dem i PATH."); return; }
 
-        _options = new ConvertOptions
-        {
-            AviAspect = (AviAspectMode)AviAspectBox.SelectedIndex,
-            WebAspect = (WebAspectMode)WebAspectBox.SelectedIndex,
-            WebMp4 = WebBox.IsChecked == true,
-            Mp4Only = Mp4OnlyBox.IsChecked == true || RepairBox.IsChecked == true,
-            RepairUpscaled = RepairBox.IsChecked == true,
-            AviLightAudio = AviLightBox.IsChecked == true,
-            WebKbps = int.Parse(((System.Windows.Controls.ComboBoxItem)WebKbpsBox.SelectedItem).Content.ToString()!),
-            Quality = int.Parse(((System.Windows.Controls.ComboBoxItem)AviQBox.SelectedItem).Content.ToString()!),
-            Fps = int.Parse(((System.Windows.Controls.ComboBoxItem)AviFpsBox.SelectedItem).Content.ToString()!),
-            NoUpscale = NoUpscaleBox.IsChecked == true || RepairBox.IsChecked == true,
-            HwDecode = HwBox.IsChecked == true,
-            Mp4Qsv = QsvBox.IsChecked == true,
-            Force = ForceBox.IsChecked == true,
-        };
+        _options = _settings.Build(WebBox.IsChecked == true);
         var mode = NameModeBox.SelectedIndex == 1 ? FatNameMode.Unicode : FatNameMode.Ascii;
 
         SaveSettings();
@@ -141,7 +139,7 @@ public partial class MainWindow : Window
         try
         {
             _items = await _runner.PrepareAsync(src, dest, _options, mode, _cts.Token, KeepRootBox.IsChecked == true);
-            FolderList.ItemsSource = _items.Where(i => i.Error is null && (i.Jobs.Jobs.Count > 0 || i.Plan.Copies.Count > 0))
+            FolderList.ItemsSource = _items.Where(i => i.Error is null)
                 .Select(i => new FolderChoice { Item = i, Text = $"{Path.GetFileName(i.Plan.SourceFolder)}  ->  {i.Plan.OutDir}" }).ToList();
             int jobs = 0;
             foreach (var it in _items)
@@ -181,6 +179,10 @@ public partial class MainWindow : Window
         {
             var chosen = (FolderList.ItemsSource as IEnumerable<FolderChoice> ?? []).Where(c => c.IsChecked).Select(c => c.Item).ToList();
             if (chosen.Count == 0) { StatusText.Text = "Inga mappar valda"; return; }
+            _options = _settings.Build(WebBox.IsChecked == true);
+            chosen = chosen.Select(i => ConversionRunner.Replan(i, _options)).ToList();
+            Log($"--- Startar med: {_settings.Summary} ---");
+            foreach (var it in chosen) foreach (var j in it.Jobs.Jobs) Log($"   {j.Kind}: {j.Description}");
             await _runner.RunAsync(chosen, _options, progress, _cts.Token);
             Log($"--- Sammanfattning: {ok} lyckades, {failures.Count} fel ---");
             foreach (string f in failures) Log(f, true);

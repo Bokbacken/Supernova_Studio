@@ -85,6 +85,17 @@ public class ConvertTests : IDisposable
     }
 
     [Fact]
+    public void ReplanChangesJobsWithoutProbing()
+    {
+        var plan = new FolderPlan("src", "src\\v.mkv", "out", new List<CopyAction>(), "v");
+        var item = new PlanItem(plan, new VideoSize(1920, 1080), ConversionPlanner.BuildJobs(plan, new VideoSize(1920, 1080), new ConvertOptions(), _ => false), null, null, 3747);
+        Assert.Single(item.Jobs.Jobs);
+        var re = ConversionRunner.Replan(item, new ConvertOptions { WebMp4 = true, WebKbps = 2000 });
+        Assert.Equal(2, re.Jobs.Jobs.Count);
+        Assert.Contains("2000k", re.Jobs.Jobs.First(j => j.Kind == JobKind.Mp4).FfmpegArgs);
+    }
+
+    [Fact]
     public void ProbeArgs() => Assert.Equal("stream=width,height,sample_aspect_ratio:stream_side_data=rotation", FfmpegArgs.Probe("x")[5]);
 
     private string Touch(params string[] parts)

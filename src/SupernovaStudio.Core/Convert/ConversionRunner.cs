@@ -30,7 +30,7 @@ public static class FfmpegLocator
     }
 }
 
-public sealed record PlanItem(FolderPlan Plan, VideoSize? Size, FolderJobs Jobs, string? Error);
+public sealed record PlanItem(FolderPlan Plan, VideoSize? Size, FolderJobs Jobs, string? Error, VideoSize? ExistingMp4 = null, int? SourceKbps = null);
 
 public sealed record RunProgress(int Done, int Total, string Message, bool IsError = false);
 
@@ -60,13 +60,13 @@ public sealed class ConversionRunner
             }
             VideoSize? existing = null;
             string mp4 = ConversionPlanner.Mp4Path(plan);
-            if (size is not null && o.RepairUpscaled && !o.Force && File.Exists(mp4))
+            if (size is not null && File.Exists(mp4))
             {
                 var (c2, out2, _) = await RunProcessAsync(_ffprobe, FfmpegArgs.Probe(mp4), ct);
                 if (c2 == 0) { try { existing = VideoLayoutCalculator.ParseProbe(out2); } catch (Exception e) when (e is System.Text.Json.JsonException or KeyNotFoundException) { } }
             }
             int? srcKbps = null;
-            if (size is not null && (o.WebMp4 || o.Mp4Only))
+            if (size is not null)
             {
                 var (c3, out3, _) = await RunProcessAsync(_ffprobe, FfmpegArgs.ProbeBitrate(plan.Video), ct);
                 if (c3 == 0) srcKbps = VideoLayoutCalculator.ParseBitrateKbps(out3);
@@ -74,10 +74,16 @@ public sealed class ConversionRunner
             var jobs = size is { } s
                 ? ConversionPlanner.BuildJobs(plan, s, o, File.Exists, existing, srcKbps)
                 : new FolderJobs(Array.Empty<ConvertJob>(), Array.Empty<SkippedOutput>());
-            items.Add(new PlanItem(plan, size, jobs, error));
+            items.Add(new PlanItem(plan, size, jobs, error, existing, srcKbps));
         }
         return items;
     }
+
+    /// <summary>Rebuilds the jobs of an analysed folder for new options without probing again (paths/names stay as analysed).</summary>
+    public static PlanItem Replan(PlanItem item, ConvertOptions o) =>
+        item.Size is { } s && item.Error is null
+            ? item with { Jobs = ConversionPlanner.BuildJobs(item.Plan, s, o, File.Exists, item.ExistingMp4, item.SourceKbps) }
+            : item;
 
     public async Task RunAsync(IReadOnlyList<PlanItem> items, ConvertOptions o, IProgress<RunProgress> progress, CancellationToken ct)
     {
