@@ -10,14 +10,24 @@ finns i firmware-repots `docs/SUPERNOVA_STUDIO_PLAN.md`.
 
 | Del | Status |
 |---|---|
-| `Core`: USDX-parser (port av `supernova_lyrics.cpp`), ffmpeg-argument, layoutregler, mappplanering | klart, enhetstestat |
-| `Audio`: PCM/vågform/filter/korskorrelation | tomt |
-| `App`: UI | tomt WPF-skal (net10.0-windows) |
-| Tagg-skrivare (`#GAP` m.m.), jobbkörare för ffmpeg | ej påbörjat |
+| `Core`: USDX-parser, skrivare (`UsdxWriter`), ffmpeg-argument, layout, planering/körning, videotrim | klart, enhetstestat (80 tester) |
+| `Audio`: PCM/vågform, filter (mitten/sida/differens), onset-förslag | grundläggande, enhetstestat |
+| `App` (WPF): flikarna **Konvertera** och **Editor** | fungerar, GUI:t är inte automatiskt testat |
+| `.sync`-export till firmware | avböjd av ägaren |
+
+**Konvertera:** analys med progressbar (4 parallella ffprobe), val per mapp, inställningsfönster "Kvalitet och
+optimering" (AVI-bildyta/JPEG-q/fps/lätt mono-ljud, MP4-proportioner/bitrate/QSV, hårdvaruavkodning, skala inte upp,
+reparera, skriv över). Inställningarna gäller vid Starta utan ny analys. Web-MP4:s bitrate begränsas aldrig över
+källans, ljudet är AAC 128k. FAT-säkra filnamn (ASCII/Unicode).
+
+**Editor:** vågform med zoom/scroll och filter, sångförslag, provspelning med bildrutesteg, liten videoruta,
+sångtextvy (nedräkning, aktuell/nästa rad), tidsjusteringar (flytta från markör, förskjutning, första/sista ord),
+taggknappar för GAP/START/STOP/VIDEOGAP, skrivning till `.txt` (originalet sparas en gång som `.txt.orig`), samt
+trimning av VIDEOGAP ur både .mp4 och .avi (originalen sparas som `.orig`). Inställningar och mapphistorik sparas.
 
 Inget här är verifierat på enheten. Enhetstesterna visar bara att koden följer skriptet och firmware-testerna;
-om en fil spelas på ESP32-P4 vet bara ägaren efter test på riktig hårdvara.
-
+om en fil spelas på ESP32-P4 vet bara ägaren efter test på riktig hårdvara. Avvikelser från skriptet
+(NoUpscale, lätt AVI-ljud, bitrate-tak, 128k webbljud) är tillägg som bör föreslås i firmware-repot.
 ## Beslut (ägaren, 2026-11-28)
 
 - UI: WPF.
@@ -30,7 +40,7 @@ om en fil spelas på ESP32-P4 vet bara ägaren efter test på riktig hårdvara.
 Molnbygge: `.github/workflows/build.yml` (windows-latest) kör tester, publicerar självständigt (win-x64) och
 packar en installerare med [Velopack](https://velopack.io) (`SupernovaStudio-win-Setup.exe`, zip och
 uppdateringspaket). Varje körning lägger installeraren som artifact; en tagg `vX.Y.Z` skapar en GitHub Release.
-Installeraren är osignerad, så Windows SmartScreen varnar. Uppdatering i appen (UpdateManager) är ännu inte inkopplad.
+Installerarens filnamn innehåller versionsnumret. Installeraren är osignerad, så Windows SmartScreen varnar. Uppdatering i appen (UpdateManager) är ännu inte inkopplad. ffmpeg medföljer inte (licensfråga öppen); ange mapp eller ha den i PATH.
 
 ```
 dotnet test
@@ -42,8 +52,8 @@ Kräver .NET 10 SDK. Core och Audio är UI-fria; testerna kräver varken Windows
 
 ```
 src/SupernovaStudio.Core    USDX-parser, layout, ffmpeg-argument, planering
-src/SupernovaStudio.Audio   vågform och filter (kommer)
-src/SupernovaStudio.App     UI (platshållare)
+src/SupernovaStudio.Audio   vågform, filter, onset
+src/SupernovaStudio.App     WPF-UI (Konvertera, Editor, inställningsfönster)
 tests/SupernovaStudio.Tests xUnit
 ```
 
