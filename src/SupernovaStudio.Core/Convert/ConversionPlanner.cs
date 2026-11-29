@@ -89,7 +89,7 @@ public static class ConversionPlanner
     /// Decides which outputs to produce for one folder. <paramref name="fileExists"/> is injected so this is
     /// testable; existing outputs are skipped unless Force. An output equal to the source video is skipped too.
     /// </summary>
-    public static FolderJobs BuildJobs(FolderPlan plan, VideoSize size, ConvertOptions o, Func<string, bool> fileExists, VideoSize? existingMp4 = null)
+    public static FolderJobs BuildJobs(FolderPlan plan, VideoSize size, ConvertOptions o, Func<string, bool> fileExists, VideoSize? existingMp4 = null, int? sourceKbps = null)
     {
         var jobs = new List<ConvertJob>();
         var skipped = new List<SkippedOutput>();
@@ -113,12 +113,17 @@ public static class ConversionPlanner
             if (fileExists(mp4) && !o.Force && !NeedsRepair(size, o, existingMp4)) skipped.Add(new(JobKind.Mp4, mp4, "exists"));
             else if (!SamePath(plan.Video, mp4))
             {
-                string desc = $"{name}: web MP4 ({(o.WebAspect == WebAspectMode.Keep ? "" : o.WebAspect + ", ")}H.264, max {o.WebHeight}p, {o.WebKbps} kbit/s)";
-                jobs.Add(new ConvertJob(JobKind.Mp4, mp4, FfmpegArgs.Mp4(plan.Video, mp4, o), desc, plan.Video));
+                var mo = CapBitrate(o, sourceKbps);
+                string desc = $"{name}: web MP4 ({(o.WebAspect == WebAspectMode.Keep ? "" : o.WebAspect + ", ")}H.264, max {o.WebHeight}p, {mo.WebKbps} kbit/s)";
+                jobs.Add(new ConvertJob(JobKind.Mp4, mp4, FfmpegArgs.Mp4(plan.Video, mp4, mo), desc, plan.Video));
             }
         }
         return new FolderJobs(jobs, skipped);
     }
+
+    /// <summary>The web MP4 never gets a higher video bitrate than the source (floor 400 kbit/s).</summary>
+    public static ConvertOptions CapBitrate(ConvertOptions o, int? sourceKbps) =>
+        sourceKbps is { } s && s < o.WebKbps ? o with { WebKbps = Math.Max(400, s) } : o;
 
     public static string Mp4Path(FolderPlan plan) =>
         Path.Combine(plan.OutDir, (plan.OutStem ?? Path.GetFileNameWithoutExtension(plan.Video)) + ".mp4");

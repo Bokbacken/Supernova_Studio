@@ -60,8 +60,20 @@ public class ConvertTests : IDisposable
             "-vf", @"scale=w=trunc(min(ih\,720)*dar/2)*2:h=trunc(min(ih\,720)/2)*2:flags=lanczos,setsar=1",
             "-c:v", "libx264", "-preset", "medium", "-profile:v", "high", "-pix_fmt", "yuv420p",
             "-crf", "23", "-maxrate", "2500k", "-bufsize", "5000k",
-            "-c:a", "aac", "-b:a", "160k", "-ar", "44100", "-ac", "2", "-movflags", "+faststart", "out.mp4",
+            "-c:a", "aac", "-b:a", "128k", "-ar", "44100", "-ac", "2", "-movflags", "+faststart", "out.mp4",
         }, FfmpegArgs.Mp4("in.mkv", "out.mp4", new ConvertOptions()));
+    }
+
+    [Fact]
+    public void WebBitrateNeverExceedsSource()
+    {
+        var o = new ConvertOptions();
+        Assert.Equal(1200, ConversionPlanner.CapBitrate(o, 1200).WebKbps);
+        Assert.Equal(2500, ConversionPlanner.CapBitrate(o, 3747).WebKbps);
+        Assert.Equal(2500, ConversionPlanner.CapBitrate(o, null).WebKbps);
+        Assert.Equal(400, ConversionPlanner.CapBitrate(o, 100).WebKbps);
+        Assert.Equal(1500, VideoLayoutCalculator.ParseBitrateKbps("{\"streams\":[{\"bit_rate\":\"1500000\"}],\"format\":{\"bit_rate\":\"1700000\"}}"));
+        Assert.Equal(1700, VideoLayoutCalculator.ParseBitrateKbps("{\"streams\":[{}],\"format\":{\"bit_rate\":\"1700000\"}}"));
     }
 
     [Fact]

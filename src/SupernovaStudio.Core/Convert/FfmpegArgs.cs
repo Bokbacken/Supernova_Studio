@@ -10,6 +10,11 @@ public static class FfmpegArgs
 {
     private static string I(int v) => v.ToString(CultureInfo.InvariantCulture);
 
+    public static IReadOnlyList<string> ProbeBitrate(string videoPath) => new[]
+    {
+        "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=bit_rate:format=bit_rate", "-of", "json", videoPath,
+    };
+
     public static IReadOnlyList<string> Probe(string videoPath) => new[]
     {
         "-v", "error", "-select_streams", "v:0",
@@ -89,6 +94,6 @@ public static class FfmpegArgs
     {
         "-y", "-v", "error", "-i", input, "-vf", Mp4Filter(o), "-c:v", o.Mp4Qsv ? "h264_qsv" : "libx264", o.Mp4Qsv ? "-look_ahead" : "-preset", o.Mp4Qsv ? "0" : "medium",
         "-profile:v", "high", "-pix_fmt", "yuv420p", o.Mp4Qsv ? "-b:v" : "-crf", o.Mp4Qsv ? $"{I(o.WebKbps)}k" : "23", "-maxrate", $"{I(o.WebKbps)}k", "-bufsize", $"{I(o.WebKbps * 2)}k",
-        "-c:a", "aac", "-b:a", $"{I(o.AudioKbps)}k", "-ar", "44100", "-ac", "2", "-movflags", "+faststart", output,
+        "-c:a", "aac", "-b:a", $"{I(o.WebAudioKbps)}k", "-ar", "44100", "-ac", "2", "-movflags", "+faststart", output,
     });
 }

@@ -65,8 +65,14 @@ public sealed class ConversionRunner
                 var (c2, out2, _) = await RunProcessAsync(_ffprobe, FfmpegArgs.Probe(mp4), ct);
                 if (c2 == 0) { try { existing = VideoLayoutCalculator.ParseProbe(out2); } catch (Exception e) when (e is System.Text.Json.JsonException or KeyNotFoundException) { } }
             }
+            int? srcKbps = null;
+            if (size is not null && (o.WebMp4 || o.Mp4Only))
+            {
+                var (c3, out3, _) = await RunProcessAsync(_ffprobe, FfmpegArgs.ProbeBitrate(plan.Video), ct);
+                if (c3 == 0) srcKbps = VideoLayoutCalculator.ParseBitrateKbps(out3);
+            }
             var jobs = size is { } s
-                ? ConversionPlanner.BuildJobs(plan, s, o, File.Exists, existing)
+                ? ConversionPlanner.BuildJobs(plan, s, o, File.Exists, existing, srcKbps)
                 : new FolderJobs(Array.Empty<ConvertJob>(), Array.Empty<SkippedOutput>());
             items.Add(new PlanItem(plan, size, jobs, error));
         }

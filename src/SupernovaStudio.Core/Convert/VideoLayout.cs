@@ -35,6 +35,8 @@ public sealed record ConvertOptions
     public bool Mp4Only { get; init; }
     public int WebHeight { get; init; } = 720;
     public int WebKbps { get; init; } = 2500;
+    /// <summary>AAC bitrate of the web MP4 (the AVI keeps AudioKbps). 128k is plenty for streaming.</summary>
+    public int WebAudioKbps { get; init; } = 128;
     public bool Force { get; init; }
     public bool DryRun { get; init; }
 }
@@ -99,6 +101,22 @@ public static partial class VideoLayoutCalculator
         else { fw = (int)(Math.Min(w0, h0 * 16.0 / 9) / 2) * 2; fh = (int)(Math.Min(h0, w0 * 9.0 / 16) / 2) * 2; }
         return new VideoSize(Math.Min(fw, maxW), Math.Min(fh, maxH));
     }
+
+    /// <summary>Video bitrate in kbit/s from ffprobe (stream, else container); null when unknown.</summary>
+    public static int? ParseBitrateKbps(string json)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            if (doc.RootElement.TryGetProperty("streams", out var st) && st.GetArrayLength() > 0 && ReadRate(st[0]) is { } v) return v;
+            if (doc.RootElement.TryGetProperty("format", out var f) && ReadRate(f) is { } c) return c;
+        }
+        catch (JsonException) { }
+        return null;
+    }
+
+    private static int? ReadRate(JsonElement e) =>
+        e.TryGetProperty("bit_rate", out var b) && long.TryParse(b.GetString(), out long bps) && bps > 0 ? (int)(bps / 1000) : null;
 
     public static VideoSize? ParseProbe(string json)
     {
