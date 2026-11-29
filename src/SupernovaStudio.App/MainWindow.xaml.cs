@@ -36,7 +36,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        Editor.FfmpegDirProvider = () => FfmpegBox.Text.Trim();
+        Editor.FfmpegDirProvider = () => _settings.FfmpegDir;
         LoadSettings();
         _settings = new ConvertSettingsWindow();
         RefreshSummary();
@@ -71,11 +71,8 @@ public partial class MainWindow : Window
     }
 
     private (string Key, System.Windows.Controls.ComboBox Box)[] FolderBoxes => new[]
-        { ("Source", SourceBox), ("Dest", DestBox), ("Ffmpeg", FfmpegBox) };
+        { ("Source", SourceBox), ("Dest", DestBox) };
 
-    private System.Windows.Controls.CheckBox[] Checks => new[]
-        { WebBox, KeepRootBox, FlattenBox };
-    private System.Windows.Controls.ComboBox[] Combos => new[] { NameModeBox };
 
     private void LoadSettings()
     {
@@ -86,8 +83,6 @@ public partial class MainWindow : Window
             box.ItemsSource = st.GetHistory(key).ToList();
             box.Text = st.Get(key);
         }
-        foreach (var c in Checks) if (st.Values.TryGetValue("chk." + c.Name, out var v)) c.IsChecked = v == "1";
-        foreach (var c in Combos) if (int.TryParse(st.Get("cmb." + c.Name), out int i) && i >= 0 && i < c.Items.Count) c.SelectedIndex = i;
     }
 
     private void SaveSettings()
@@ -99,8 +94,6 @@ public partial class MainWindow : Window
             st.Remember(key, box.Text);
             box.ItemsSource = st.GetHistory(key).ToList();
         }
-        foreach (var c in Checks) st.Set("chk." + c.Name, c.IsChecked == true ? "1" : "0");
-        foreach (var c in Combos) st.Set("cmb." + c.Name, c.SelectedIndex.ToString());
         _settings?.Store();
         st.Save();
     }
@@ -119,7 +112,6 @@ public partial class MainWindow : Window
 
     private void BrowseSource(object s, RoutedEventArgs e) => Browse(SourceBox);
     private void BrowseDest(object s, RoutedEventArgs e) => Browse(DestBox);
-    private void BrowseFfmpeg(object s, RoutedEventArgs e) => Browse(FfmpegBox);
 
     private void Log(string line, bool error = false) =>
         AppendLog(error ? "! " + line : line);
@@ -147,11 +139,11 @@ public partial class MainWindow : Window
         StatusText.Text = "Kontrollerar mappar…";
         if (!await DirExistsAsync(src, 5000)) { StatusText.Text = "Källmappen finns inte eller svarar inte (saknas enheten/SD-kortet?)"; return; }
         if (!await DirExistsAsync(dest, 5000)) { StatusText.Text = "Målmappen finns inte eller svarar inte (saknas enheten/SD-kortet?)"; return; }
-        var ff = FfmpegLocator.Find(FfmpegBox.Text.Trim());
+        var ff = FfmpegLocator.Find(_settings.FfmpegDir);
         if (ff is null) { MessageBox.Show("Hittar inte ffmpeg/ffprobe. Ange mapp eller lägg dem i PATH."); return; }
 
-        _options = _settings.Build(WebBox.IsChecked == true);
-        var mode = NameModeBox.SelectedIndex == 1 ? FatNameMode.Unicode : FatNameMode.Ascii;
+        _options = _settings.Build();
+        var mode = _settings.NameMode;
 
         SaveSettings();
         _items = null;
@@ -162,7 +154,7 @@ public partial class MainWindow : Window
         StatusText.Text = "Analyserar…";
         try
         {
-            _items = await _runner.PrepareAsync(src, dest, _options, mode, _cts.Token, KeepRootBox.IsChecked == true, FlattenBox.IsChecked == true,
+            _items = await _runner.PrepareAsync(src, dest, _options, mode, _cts.Token, false, _settings.Flatten,
                 new Progress<(int Done, int Total, string Name)>(p =>
                 {
                     Bar.Maximum = Math.Max(1, p.Total);
@@ -216,7 +208,7 @@ public partial class MainWindow : Window
         {
             var chosen = _choices.Where(c => c.IsChecked).Select(c => c.Item).ToList();
             if (chosen.Count == 0) { StatusText.Text = "Inga mappar valda"; return; }
-            _options = _settings.Build(WebBox.IsChecked == true);
+            _options = _settings.Build();
             chosen = chosen.Select(i => ConversionRunner.Replan(i, _options)).ToList();
             Log($"--- Startar med: {_settings.Summary} ---");
             foreach (var it in chosen) foreach (var j in it.Jobs.Jobs) Log($"   {j.Kind}: {j.Description}");

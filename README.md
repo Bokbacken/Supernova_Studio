@@ -84,4 +84,9 @@ Valet NoUpscale (avstängt i Core som standard = skriptets beteende, förkryssat
 ## Nytt i 0.17
 - Sortering/filter/markering ovanför listan; loggen heter *Status och meddelande*.
 - Uppdateringskoll vid start och knappen *Sök uppdatering* i Om-rutan (bara i installerad version, via GitHub Releases).
-- *Platta ut undermappar*: alla låtmappar hamnar direkt på målet. Rutan för källmappens namn heter nu *Lägg källmappens namn överst på målet*.
+- *Platta ut undermappar*: alla låtmappar hamnar direkt på målet. Rutan för källmappens namn heter nu *(rutan är borttagen).*
+
+## Nytt i 0.19
+- *Kvalitet och optimering* heter nu *Inställningar* och rymmer även ffmpeg-mapp, filnamnsläge, Webb-MP4 och *Platta ut undermappar*.
+- Knapprad: Analysera, Starta, Avbryt till vänster; Inställningar och Om högerjusterade.
+- Rutan *Lägg källmappens namn överst på målet* är borttagen.

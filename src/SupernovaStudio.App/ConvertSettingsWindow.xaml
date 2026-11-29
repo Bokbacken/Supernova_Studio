@@ -1,7 +1,7 @@
 <Window x:Class="SupernovaStudio.App.ConvertSettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Kvalitet och optimering" SizeToContent="WidthAndHeight" ResizeMode="NoResize"
+        Title="Inställningar" SizeToContent="WidthAndHeight" ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
     <StackPanel Margin="14" MinWidth="440">
         <StackPanel.Resources>
@@ -10,6 +10,24 @@
             <Style TargetType="ComboBox"><Setter Property="MinWidth" Value="200"/><Setter Property="Margin" Value="0,3"/></Style>
             <Style TargetType="TextBlock" x:Key="Lbl"><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="Margin" Value="0,0,12,0"/></Style>
         </StackPanel.Resources>
+
+        <GroupBox Header="Utdata">
+            <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                <TextBlock Style="{StaticResource Lbl}" Text="ffmpeg (valfritt)"/>
+                <ComboBox Grid.Column="1" x:Name="FfmpegBox" IsEditable="True" ToolTip="Mapp med ffmpeg.exe och ffprobe.exe. Tomt = medföljande eller PATH."/>
+                <Button Grid.Column="2" Content="Välj mapp…" Click="BrowseFfmpeg" Margin="6,3,0,3" Padding="10,2"/>
+                <TextBlock Grid.Row="1" Style="{StaticResource Lbl}" Text="Filnamn"/>
+                <ComboBox Grid.Row="1" Grid.Column="1" x:Name="NameModeBox" SelectedIndex="0">
+                    <ComboBoxItem Content="ASCII (säkrast)"/>
+                    <ComboBoxItem Content="Unicode (behåll åäö)"/>
+                </ComboBox>
+                <CheckBox Grid.Row="2" Grid.ColumnSpan="3" x:Name="WebBox" Content="Webb-MP4 också"/>
+                <CheckBox Grid.Row="3" Grid.ColumnSpan="3" x:Name="FlattenBox" Content="Platta ut undermappar"
+                          ToolTip="På: alla låtmappar hamnar direkt på målet (Källa\Singstar\Låt blir Mål\Låt). Lika namn får suffix. Av: mappstrukturen behålls."/>
+            </Grid>
+        </GroupBox>
 
         <GroupBox Header="AVI (för enheten)">
             <Grid>

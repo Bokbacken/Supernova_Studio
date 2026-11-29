@@ -20,7 +20,7 @@
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <Grid.RowDefinitions>
-                <RowDefinition/><RowDefinition/><RowDefinition/>
+                <RowDefinition/><RowDefinition/>
             </Grid.RowDefinitions>
             <Grid.Resources>
                 <Style TargetType="TextBlock"><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="Margin" Value="0,0,8,0"/></Style>
@@ -33,34 +33,21 @@
             <TextBlock Grid.Row="1" Text="Mål (SD-kort / mapp)"/>
             <ComboBox Grid.Row="1" Grid.Column="1" x:Name="DestBox" IsEditable="True" Margin="0,3"/>
             <Button Grid.Row="1" Grid.Column="2" Content="Välj mapp…" Click="BrowseDest"/>
-            <TextBlock Grid.Row="2" Text="ffmpeg (valfritt)"/>
-            <ComboBox Grid.Row="2" Grid.Column="1" x:Name="FfmpegBox" IsEditable="True" Margin="0,3" ToolTip="Mapp med ffmpeg.exe och ffprobe.exe. Tomt = medföljande eller PATH."/>
-            <Button Grid.Row="2" Grid.Column="2" Content="Välj mapp…" Click="BrowseFfmpeg"/>
         </Grid>
 
-        <WrapPanel Grid.Row="1" Margin="0,8,0,8">
-            <WrapPanel.Resources>
+        <DockPanel Grid.Row="1" Margin="0,8,0,8" LastChildFill="False">
+            <DockPanel.Resources>
                 <Style TargetType="ComboBox"><Setter Property="Margin" Value="4,0,16,0"/><Setter Property="MinWidth" Value="150"/></Style>
                 <Style TargetType="CheckBox"><Setter Property="Margin" Value="0,0,16,0"/><Setter Property="VerticalAlignment" Value="Center"/></Style>
                 <Style TargetType="Button"><Setter Property="Margin" Value="0,0,8,0"/><Setter Property="Padding" Value="14,4"/></Style>
-            </WrapPanel.Resources>
-            <CheckBox x:Name="WebBox" Content="Webb-MP4 också"/>
-            <TextBlock Text="Filnamn:" VerticalAlignment="Center"/>
-            <ComboBox x:Name="NameModeBox" SelectedIndex="0" MinWidth="120">
-                <ComboBoxItem Content="ASCII (säkrast)"/>
-                <ComboBoxItem Content="Unicode (behåll åäö)"/>
-            </ComboBox>
-            <CheckBox x:Name="FlattenBox" Content="Platta ut undermappar"
-                      ToolTip="På: alla låtmappar hamnar direkt på målet (Källa\Singstar\Låt blir Mål\Låt). Lika namn får suffix. Av: mappstrukturen behålls."/>
-            <CheckBox x:Name="KeepRootBox" Content="Lägg källmappens namn överst på målet"
-                      ToolTip="På: Mål\Källmapp\... Av: källmappens namn läggs inte till."/>
-            <Button Content="Kvalitet och optimering…" Click="OpenSettings"/>
-            <Button Content="Om…" Click="OpenAbout"/>
+            </DockPanel.Resources>
+            <Button Content="Om…" Click="OpenAbout" DockPanel.Dock="Right" Margin="8,0,0,0"/>
+            <Button Content="Inställningar…" Click="OpenSettings" DockPanel.Dock="Right" Margin="8,0,0,0"/>
             <Button x:Name="AnalyzeBtn" Content="Analysera" Click="Analyze"/>
             <Button x:Name="StartBtn" Content="Starta" Click="Start" IsEnabled="False"/>
             <Button x:Name="CancelBtn" Content="Avbryt" Click="Cancel" IsEnabled="False"/>
             <TextBlock x:Name="SettingsSummary" Foreground="Gray" VerticalAlignment="Center" Margin="4,0,0,0"/>
-        </WrapPanel>
+        </DockPanel>
 
         <Grid Grid.Row="2">
             <Grid.RowDefinitions>
