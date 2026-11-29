@@ -90,3 +90,7 @@ Valet NoUpscale (avstängt i Core som standard = skriptets beteende, förkryssat
 - *Kvalitet och optimering* heter nu *Inställningar* och rymmer även ffmpeg-mapp, filnamnsläge, Webb-MP4 och *Platta ut undermappar*.
 - Knapprad: Analysera, Starta, Avbryt till vänster; Inställningar och Om högerjusterade.
 - Rutan *Lägg källmappens namn överst på målet* är borttagen.
+
+## Nytt i 0.20
+- Sortering/filter även på Språk och Edition.
+- Editorn: fält för första ordet (ms), START, STOP och VIDEOGAP, *Föreslå värden* (från sångdetekteringen) och *Använd värden*.

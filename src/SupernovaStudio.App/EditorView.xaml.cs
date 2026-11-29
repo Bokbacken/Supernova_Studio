@@ -177,8 +177,64 @@ public partial class EditorView : UserControl
         }
         catch (Exception ex) { InfoText.Text = "Kunde inte kapa: " + ex.Message; }
     }
-    private void UpdateTagsText() =>
+    private void UpdateTagsText()
+    {
         TagsText.Text = _doc is null ? "" : $"GAP {_doc.GapMs} ms   START {(_doc.StartMs > 0 ? Fmt(_doc.StartMs / 1000.0) : "–")}   STOP {(_doc.EndMs > 0 ? Fmt(_doc.EndMs / 1000.0) : "–")}";
+        RefreshValueBoxes();
+    }
+
+    private static readonly System.Globalization.CultureInfo Inv = System.Globalization.CultureInfo.InvariantCulture;
+
+    private void RefreshValueBoxes()
+    {
+        if (FirstWordBox is null) return;
+        if (_doc is null) { FirstWordBox.Text = StartBox.Text = EndBox.Text = VGapBox.Text = ""; return; }
+        var span = TimingEdit.SpanMs(_doc);
+        FirstWordBox.Text = span is { } sp ? sp.First.ToString("0", Inv) : "";
+        StartBox.Text = _doc.StartMs > 0 ? (_doc.StartMs / 1000.0).ToString("0.###", Inv) : "";
+        EndBox.Text = _doc.EndMs > 0 ? (_doc.EndMs / 1000.0).ToString("0.###", Inv) : "";
+        VGapBox.Text = (_doc.VideoGapMs / 1000.0).ToString("0.###", Inv);
+    }
+
+    private static bool TryNum(string text, out double v)
+    {
+        text = text.Trim().Replace(',', '.');
+        v = 0;
+        if (text.Length == 0) return true;
+        return double.TryParse(text, System.Globalization.NumberStyles.Float, Inv, out v) && v >= 0;
+    }
+
+    private void ApplyValues(object s, RoutedEventArgs e)
+    {
+        if (_doc is null) return;
+        if (!TryNum(FirstWordBox.Text, out double first) || !TryNum(StartBox.Text, out double start) || !TryNum(EndBox.Text, out double end))
+        { InfoText.Text = "Ogiltigt tal i något fält."; return; }
+        bool vgOk = double.TryParse(VGapBox.Text.Trim().Replace(',', '.'), System.Globalization.NumberStyles.Float, Inv, out double vg);
+        if (VGapBox.Text.Trim().Length > 0 && !vgOk) { InfoText.Text = "Ogiltigt VIDEOGAP."; return; }
+        if (end > 0 && start >= end) { InfoText.Text = "START måste vara före STOP."; return; }
+        var span = TimingEdit.SpanMs(_doc);
+        double delta = span is { } sp && FirstWordBox.Text.Trim().Length > 0 ? first - sp.First : 0;
+        _doc.StartMs = (uint)Math.Round(start * 1000);
+        _doc.EndMs = (uint)Math.Round(end * 1000);
+        if (vgOk) _doc.VideoGapMs = (int)Math.Round(vg * 1000);
+        if (Math.Abs(delta) >= 0.5) { TimingEdit.ShiftAll(_doc, delta, _ledger); AfterEdit(); }
+        UpdateTagsText();
+        if (_videoReady) UpdateVideoText();
+        InfoText.Text = "Värden tillämpade (sparas med Spara till .txt).";
+    }
+
+    private void SuggestValues(object s, RoutedEventArgs e)
+    {
+        var sig = CurrentSignal();
+        if (sig is null || _karaoke is null || _doc is null) { InfoText.Text = "Ladda en låt först."; return; }
+        var t = VocalDetector.FirstActiveSeconds(sig, _karaoke.SampleRate);
+        if (t is null) { InfoText.Text = "Hittade ingen tydlig sång i den här kanalen."; return; }
+        Wave.CursorSec = t.Value; Wave.InvalidateVisual();
+        CursorText.Text = $"Markör: {Fmt(t.Value)}";
+        FirstWordBox.Text = (t.Value * 1000).ToString("0", Inv);
+        StartBox.Text = Math.Max(0, t.Value + _audioSkip - 3).ToString("0.###", Inv);
+        InfoText.Text = $"Förslag: första ordet {t.Value * 1000:0} ms, START {StartBox.Text} s. Lyssna och justera, tryck sedan Använd värden. Ett förslag, inte verifierat.";
+    }
 
     private void SetStart(object s, RoutedEventArgs e)
     {

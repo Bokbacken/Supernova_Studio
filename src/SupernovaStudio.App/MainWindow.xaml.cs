@@ -17,10 +17,12 @@ public sealed class FolderChoice
     public string Title => Item.Meta?.Title ?? "";
     public string Genre => string.IsNullOrWhiteSpace(Item.Meta?.Genre) ? "(saknas)" : Item.Meta!.Genre;
     public string Year => string.IsNullOrWhiteSpace(Item.Meta?.Year) ? "(saknas)" : Item.Meta!.Year;
+    public string Language => string.IsNullOrWhiteSpace(Item.Meta?.Language) ? "(saknas)" : Item.Meta!.Language;
+    public string Edition => string.IsNullOrWhiteSpace(Item.Meta?.Edition) ? "(saknas)" : Item.Meta!.Edition;
     public string FirstLetter => (Artist.Length > 0 ? char.ToUpperInvariant(Artist[0]).ToString() : "?");
     public string TitleLetter => (Title.Length > 0 ? char.ToUpperInvariant(Title[0]).ToString() : "?");
     public string Sortname => System.IO.Path.GetFileName(Item.Plan.SourceFolder);
-    public bool Matches(string f) => f.Length == 0 || $"{Artist} {Title} {Genre} {Year} {Rel}".Contains(f, StringComparison.CurrentCultureIgnoreCase);
+    public bool Matches(string f) => f.Length == 0 || $"{Artist} {Title} {Genre} {Year} {Language} {Edition} {Rel}".Contains(f, StringComparison.CurrentCultureIgnoreCase);
 }
 
 public partial class MainWindow : Window
@@ -238,6 +240,8 @@ public partial class MainWindow : Window
             case 3: group = nameof(FolderChoice.TitleLetter); sort.Add((nameof(FolderChoice.Title), A)); sort.Add((nameof(FolderChoice.Artist), A)); break;
             case 4: group = nameof(FolderChoice.Genre); sort.Add((nameof(FolderChoice.Genre), A)); sort.Add((nameof(FolderChoice.Artist), A)); sort.Add((nameof(FolderChoice.Title), A)); break;
             case 5: group = nameof(FolderChoice.Year); sort.Add((nameof(FolderChoice.Year), A)); sort.Add((nameof(FolderChoice.Artist), A)); sort.Add((nameof(FolderChoice.Title), A)); break;
+            case 6: group = nameof(FolderChoice.Language); sort.Add((nameof(FolderChoice.Language), A)); sort.Add((nameof(FolderChoice.Artist), A)); sort.Add((nameof(FolderChoice.Title), A)); break;
+            case 7: group = nameof(FolderChoice.Edition); sort.Add((nameof(FolderChoice.Edition), A)); sort.Add((nameof(FolderChoice.Artist), A)); sort.Add((nameof(FolderChoice.Title), A)); break;
         }
         if (group is not null) v.GroupDescriptions.Add(new System.Windows.Data.PropertyGroupDescription(group));
         foreach (var (p, d) in sort) v.SortDescriptions.Add(new System.ComponentModel.SortDescription(p, d));

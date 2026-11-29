@@ -3,7 +3,7 @@ using System.Text;
 namespace SupernovaStudio.Core.Usdx;
 
 /// <summary>Artist/title/genre/year from a song's .txt header, for sorting and picking songs. Reads only the header lines.</summary>
-public sealed record SongMeta(string Artist, string Title, string Genre, string Year)
+public sealed record SongMeta(string Artist, string Title, string Genre, string Year, string Language = "", string Edition = "")
 {
     public static readonly SongMeta Empty = new("", "", "", "");
 
@@ -28,7 +28,7 @@ public sealed record SongMeta(string Artist, string Title, string Genre, string 
 
     public static SongMeta ParseHeader(IEnumerable<string> lines)
     {
-        string artist = "", title = "", genre = "", year = "";
+        string artist = "", title = "", genre = "", year = "", language = "", edition = "";
         foreach (string raw in lines)
         {
             string l = raw.TrimStart('\uFEFF');
@@ -41,8 +41,10 @@ public sealed record SongMeta(string Artist, string Title, string Genre, string 
                 case "TITLE": title = v; break;
                 case "GENRE": genre = v; break;
                 case "YEAR": year = v; break;
+                case "LANGUAGE": language = v; break;
+                case "EDITION": edition = v; break;
             }
         }
-        return new SongMeta(artist, title, genre, year);
+        return new SongMeta(artist, title, genre, year, language, edition);
     }
 }

@@ -86,6 +86,19 @@
             <Button Content="Kapa bort VIDEOGAP ur videon…" Click="TrimVideo" ToolTip="Omkodar videofilen utan de första VIDEOGAP-sekunderna (sparar plats), sätter VIDEOGAP till 0 och sparar .txt. Originalet sparas som .orig."/>
             <TextBlock x:Name="TagsText" FontFamily="Consolas"/>
         </WrapPanel>
+        <WrapPanel Margin="0,6,0,0">
+            <TextBlock Text="Värden:" FontWeight="SemiBold" VerticalAlignment="Center"/>
+            <TextBlock Text="Första ordet (ms)" VerticalAlignment="Center" Margin="0,0,4,0" ToolTip="Tid i ljudfilen där första ordet sjungs. Ändras värdet flyttas hela texten (GAP justeras)."/>
+            <TextBox x:Name="FirstWordBox" Width="70" Margin="0,0,10,0"/>
+            <TextBlock Text="START (s)" VerticalAlignment="Center" Margin="0,0,4,0"/>
+            <TextBox x:Name="StartBox" Width="60" Margin="0,0,10,0" ToolTip="Tomt eller 0 = ingen #START."/>
+            <TextBlock Text="STOP (s)" VerticalAlignment="Center" Margin="0,0,4,0"/>
+            <TextBox x:Name="EndBox" Width="60" Margin="0,0,10,0" ToolTip="Tomt eller 0 = ingen #END."/>
+            <TextBlock Text="VIDEOGAP (s)" VerticalAlignment="Center" Margin="0,0,4,0"/>
+            <TextBox x:Name="VGapBox" Width="60" Margin="0,0,10,0"/>
+            <Button Content="Föreslå värden" Click="SuggestValues" ToolTip="Fyller i förslag från sångdetekteringen (första ordet = där sången börjar, START = 3 s före). Inget ändras förrän du trycker Använd. VIDEOGAP föreslås inte; ställ in den med videons bild."/>
+            <Button Content="Använd värden" Click="ApplyValues" ToolTip="Tillämpar fälten. Sparas först med Spara till .txt."/>
+        </WrapPanel>
         <TextBlock Foreground="Gray" TextWrapping="Wrap" Margin="0,4,0,0" Text="GAP = när första ordet sjungs. START = där uppspelningen börjar (hoppa över intro). STOP = där låten slutar. VIDEOGAP = videons förskjutning mot ljudet. Alla sparas med Spara till .txt."/>
         </StackPanel>
         <ListBox Grid.Row="6" x:Name="LedgerList" Margin="0,6,0,0" FontFamily="Consolas"/>
