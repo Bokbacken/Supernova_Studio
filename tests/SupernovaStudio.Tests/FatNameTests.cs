@@ -139,12 +139,12 @@ public class HwDecodeTests
 public class QsvTests
 {
     [Fact]
-    public void QsvUsesGlobalQualityAndFallsBackToX264()
+    public void QsvUsesBitrateCapAndFallsBackToX264()
     {
         var o = new SupernovaStudio.Core.Convert.ConvertOptions { HwDecode = true, Mp4Qsv = true };
         var a = SupernovaStudio.Core.Convert.FfmpegArgs.Mp4("in.mp4", "out.mp4", o);
         Assert.Contains("h264_qsv", a);
-        Assert.Contains("-global_quality", a);
+        Assert.Contains("-b:v", a);
         var s = SupernovaStudio.Core.Convert.FfmpegArgs.SoftwareFallback(a);
         Assert.Contains("libx264", s);
         Assert.Contains("-crf", s);
