@@ -42,12 +42,14 @@ public partial class MainWindow : Window
         LoadSettings();
         _settings = new ConvertSettingsWindow();
         RefreshSummary();
+        UpdateService.BeforeRestart = () => { if (_running) SaveSession(); };
         Loaded += async (_, _) =>
         {
+            await TryRestoreSessionAsync();
             string r = await UpdateService.CheckAsync(this, silent: true);
             if (!r.StartsWith("Du har") && !r.StartsWith("Uppdatering fungerar")) AppendLog(r);
         };
-        Closing += (_, _) => { SaveSettings(); _settings.AllowClose = true; _settings.Owner = null; _settings.Close(); };
+        Closing += (_, _) => { if (_running) { SaveSession(); _cts?.Cancel(); } SaveSettings(); _settings.AllowClose = true; _settings.Owner = null; _settings.Close(); };
     }
 
     private static async Task<bool> DirExistsAsync(string path, int ms = 1500)
@@ -134,7 +136,9 @@ public partial class MainWindow : Window
         CancelBtn.IsEnabled = busy;
     }
 
-    private async void Analyze(object s, RoutedEventArgs e)
+    private async void Analyze(object s, RoutedEventArgs e) => await AnalyzeCore();
+
+    private async Task AnalyzeCore()
     {
         string src = SourceBox.Text.Trim(), dest = DestBox.Text.Trim();
         if (src.Length == 0 || dest.Length == 0) { MessageBox.Show("Välj källa och mål först."); return; }
@@ -190,6 +194,35 @@ public partial class MainWindow : Window
         finally { SetBusy(false); }
     }
 
+    private bool _running;
+
+    private void SaveSession()
+    {
+        if (_choices.Count == 0) return;
+        new SessionState
+        {
+            Source = SourceBox.Text.Trim(), Dest = DestBox.Text.Trim(), Sort = SortBox.SelectedIndex, Filter = FilterBox.Text,
+            Unchecked = _choices.Where(c => !c.IsChecked).Select(c => c.Item.Plan.SourceFolder).ToList(),
+        }.Save();
+    }
+
+    private async Task TryRestoreSessionAsync()
+    {
+        var ses = SessionState.Load();
+        if (ses is null) return;
+        var ask = MessageBox.Show(this, $"En körning avbröts {ses.Saved:yyyy-MM-dd HH:mm}.\nKälla: {ses.Source}\nMål: {ses.Dest}\n\nFortsätta där du slutade? (Färdiga filer hoppas över.)",
+            "Återuppta session", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (ask != MessageBoxResult.Yes) { SessionState.Clear(); return; }
+        SourceBox.Text = ses.Source; DestBox.Text = ses.Dest; SortBox.SelectedIndex = Math.Clamp(ses.Sort, 0, SortBox.Items.Count - 1); FilterBox.Text = ses.Filter;
+        await AnalyzeCore();
+        if (_items is null) return;
+        var off = new HashSet<string>(ses.Unchecked, StringComparer.OrdinalIgnoreCase);
+        foreach (var c in _choices) c.IsChecked = !off.Contains(c.Item.Plan.SourceFolder);
+        ApplyView();
+        SessionState.Clear();
+        Log("--- Sessionen återställd. Tryck Starta för att fortsätta; färdiga filer hoppas över. ---");
+    }
+
     private async void Start(object s, RoutedEventArgs e)
     {
         if (_runner is null || _items is null) return;
@@ -214,15 +247,17 @@ public partial class MainWindow : Window
             chosen = chosen.Select(i => ConversionRunner.Replan(i, _options)).ToList();
             Log($"--- Startar med: {_settings.Summary} ---");
             foreach (var it in chosen) foreach (var j in it.Jobs.Jobs) Log($"   {j.Kind}: {j.Description}");
+            _running = true;
             await _runner.RunAsync(chosen, _options, progress, _cts.Token);
+            SessionState.Clear();
             Log($"--- Sammanfattning: {ok} lyckades, {failures.Count} fel ---");
             foreach (string f in failures) Log(f, true);
             StatusText.Text = failures.Count == 0 ? "Klart" : $"Klart med {failures.Count} fel (se loggen)";
         }
-        catch (OperationCanceledException) { StatusText.Text = "Avbruten"; }
+        catch (OperationCanceledException) { StatusText.Text = "Avbruten – sparad så du kan fortsätta senare"; SaveSession(); }
         catch (Exception ex)
         { Log(ex.Message, true); StatusText.Text = "Fel"; }
-        finally { SetBusy(false); }
+        finally { _running = false; SetBusy(false); }
     }
 
     private void ApplyView()

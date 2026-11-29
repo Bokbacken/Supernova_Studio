@@ -91,6 +91,10 @@ Valet NoUpscale (avstängt i Core som standard = skriptets beteende, förkryssat
 - Knapprad: Analysera, Starta, Avbryt till vänster; Inställningar och Om högerjusterade.
 - Rutan *Lägg källmappens namn överst på målet* är borttagen.
 
+## Nytt i 0.21
+
+- **Spara session:** Avbryt, stängning under pågående körning och uppdatering+omstart sparar källa, mål, sortering/filter och bortvalda mappar (`%APPDATA%\SupernovaStudio\session.json`). Vid nästa start frågar programmet om du vill fortsätta; analysen körs om och färdiga filer hoppas över. Sessionen rensas när en körning blir klar.
+
 ## Nytt i 0.20
 - Sortering/filter även på Språk och Edition.
 - Editorn: fält för första ordet (ms), START, STOP och VIDEOGAP, *Föreslå värden* (från sångdetekteringen) och *Använd värden*.
